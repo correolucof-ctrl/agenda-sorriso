@@ -23,7 +23,7 @@ function PrivacyPolicy() {
     <main className="mx-auto max-w-3xl px-6 pb-20 pt-8 text-foreground">
       <p className="text-sm font-semibold text-primary">Agenda Sorriso</p>
       <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Política de Privacidade</h1>
-      <p className="mt-3 text-sm text-muted-foreground">Última atualização: 25 de novembro de 2026.</p>
+      <p className="mt-3 text-sm text-muted-foreground">Última atualização: 1º de dezembro de 2026.</p>
       <p className="mt-8 text-base leading-7">Esta política explica como o Agenda Sorriso trata dados no site, no cadastro das clínicas e no serviço de agenda e atendimento odontológico. A demonstração da página inicial usa apenas dados fictícios e não grava as escolhas feitas nela.</p>
 
       <section className="mt-10 space-y-3" aria-labelledby="responsavel">
@@ -64,6 +64,7 @@ function PrivacyPolicy() {
       <section className="mt-10 space-y-3" aria-labelledby="direitos">
         <h2 id="direitos" className="text-xl font-bold">6. Seus direitos e contato</h2>
         <p className="leading-7">Você pode solicitar confirmação do tratamento, acesso, correção e, quando aplicável, eliminação, portabilidade ou informações sobre compartilhamento. Envie o pedido para <a className="break-all text-primary underline underline-offset-4" href={`mailto:${SELLER.privacyEmail}`}>{SELLER.privacyEmail}</a>. Podemos solicitar informações para confirmar sua identidade antes de responder.</p>
+        <p className="leading-7">O responsável pela conta de uma clínica real pode baixar uma cópia dos dados da própria clínica em Configurações → Conta e contratação, inclusive quando o acesso à agenda estiver suspenso. O arquivo contém dados pessoais e deve ser protegido pela clínica. Para volumes acima do limite da exportação automática, solicite a cópia completa pelo contato de privacidade.</p>
         <p className="leading-7">Se o pedido tratar de uma consulta ou conversa com uma clínica, procure também a própria clínica, que decide sobre os dados de seus pacientes. Podemos auxiliá-la a atender o pedido.</p>
         <p className="leading-7">Consulte as <Link to="/exclusao-de-dados" className="text-primary underline underline-offset-4">instruções para solicitar exclusão de dados</Link>.</p>
       </section>

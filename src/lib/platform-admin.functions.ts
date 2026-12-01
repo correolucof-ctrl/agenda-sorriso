@@ -87,6 +87,24 @@ export const linkClinicWhatsAppNumber = createServerFn({ method: "POST" })
     return { displayPhone: details.display_phone_number };
   });
 
+export const completeClinicWhatsAppCoexistence = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((value: unknown) => z.object({
+    clinicId: z.string().uuid(),
+    code: z.string().min(1).max(4096),
+    wabaId: z.string().regex(/^\d{5,30}$/),
+    phoneId: z.string().regex(/^\d{5,30}$/),
+  }).parse(value))
+  .handler(async ({ context, data }) => {
+    const client = context.supabase as unknown as SupabaseClient;
+    const { data: clinic, error } = await client.from("clinics")
+      .select("id").eq("id", data.clinicId).eq("owner_id", context.userId).eq("is_demo", false).maybeSingle();
+    if (error || !clinic) throw new Error("Somente o responsável pela clínica pode autorizar o próprio WhatsApp.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { completeCoexistenceSignup } = await import("@/server/meta-embedded-signup.server");
+    return completeCoexistenceSignup(supabaseAdmin, data);
+  });
+
 export const setClinicWhatsAppStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((value: unknown) => z.object({ clinicId: z.string().uuid(), status: z.enum(["active", "paused"]) }).parse(value))

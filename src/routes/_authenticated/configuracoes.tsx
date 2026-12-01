@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, LoadingRows, PageHeader, Spinner } from "@/comp
 import { useClinic, useHours, useProfessionals, useServices, type BusinessHours, type Clinic, type Professional, type Service } from "@/hooks/use-clinic";
 import { getAvailableSlots } from "@/lib/booking.functions";
 import { WhatsAppTestMode } from "@/components/app/WhatsAppTestMode";
+import { MetaEmbeddedSignupButton } from "@/components/app/MetaEmbeddedSignupButton";
 import { ClinicAccount } from "@/components/app/ClinicAccount";
 import { clinicRegistrationOptions } from "@/lib/clinic-registration-query";
 import { getGoogleCalendarStatus, startGoogleCalendarConnection, disconnectGoogleCalendar } from "@/lib/google-calendar.functions";
@@ -65,7 +66,7 @@ function SettingsPage() {
         <TabsContent value="profissionais"><ProfessionalsTab clinic={c} /></TabsContent>
         <TabsContent value="servicos"><ServicesTab clinic={c} /></TabsContent>
         <TabsContent value="disponibilidade"><AvailabilityPreview clinic={c} /></TabsContent>
-        <TabsContent value="integracoes"><Integrations /></TabsContent>
+        <TabsContent value="integracoes"><Integrations clinicId={c.id} isDemo={c.is_demo} /></TabsContent>
         {c.is_demo && <TabsContent value="demo"><DemoReset /></TabsContent>}
       </Tabs>
     </div>
@@ -94,7 +95,7 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
     e.preventDefault();
     const next: Record<string, string> = {};
     if (form.name.trim().length < 3) next["name"] = "Informe o nome da clínica";
-    if (form.address.trim().length < 8) next["address"] = "Informe um endereço fictício";
+    if (form.address.trim().length < 8) next["address"] = "Informe o endereço da clínica";
     const range = (k: string, v: number, min: number, max: number) => {
       if (!Number.isFinite(v) || v < min || v > max) next[k] = `Use um valor entre ${min} e ${max}`;
     };
@@ -130,7 +131,7 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
       <Card className="shadow-card">
         <CardHeader>
           <CardTitle className="text-base">Dados da clínica</CardTitle>
-          <CardDescription>Use apenas informações fictícias nesta demonstração.</CardDescription>
+          <CardDescription>{clinic.is_demo ? "Use apenas informações fictícias nesta demonstração." : "Informe os dados reais da clínica para o atendimento."}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
@@ -139,12 +140,12 @@ function ClinicForm({ clinic }: { clinic: Clinic }) {
             {errors["name"] ? <p className="text-sm text-destructive">{errors["name"]}</p> : null}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cl-address">Endereço fictício</Label>
+            <Label htmlFor="cl-address">{clinic.is_demo ? "Endereço fictício" : "Endereço da clínica"}</Label>
             <Input id="cl-address" value={form.address} onChange={(e) => set("address", e.target.value)} aria-invalid={!!errors["address"]} />
             {errors["address"] ? <p className="text-sm text-destructive">{errors["address"]}</p> : null}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cl-phone">Telefone fictício</Label>
+            <Label htmlFor="cl-phone">{clinic.is_demo ? "Telefone fictício" : "Telefone da clínica"}</Label>
             <Input id="cl-phone" value={form.phone} onChange={(e) => set("phone", e.target.value)} />
           </div>
           <p className="text-xs text-muted-foreground">Fuso horário: {clinic.timezone.replace("_", " ")}</p>
@@ -542,12 +543,6 @@ const INTEGRATIONS: { name: string; now: string; needs: string[]; endpoint: stri
     endpoint: "/api/public/whatsapp/webhook",
   },
   {
-    name: "Google Agenda",
-    now: "A agenda interna do aplicativo é a fonte oficial de horários.",
-    needs: ["Projeto no Google Cloud com a API Google Calendar ativa", "Autorização OAuth da conta da clínica", "Escolha de qual agenda sincronizar por profissional"],
-    endpoint: null,
-  },
-  {
     name: "Transcrição de áudio",
     now: "Áudios do simulador usam transcrições de exemplo prontas. Áudios de números de teste do WhatsApp serão transcritos no servidor (até 10 MB).",
     needs: ["Depende do WhatsApp vinculado e de um número de teste autorizado", "Política de retenção dos áudios"],
@@ -555,9 +550,10 @@ const INTEGRATIONS: { name: string; now: string; needs: string[]; endpoint: stri
   },
 ];
 
-function Integrations() {
+function Integrations({ clinicId, isDemo }: { clinicId: string; isDemo: boolean }) {
   return (
     <div className="space-y-4">
+    {!isDemo && <MetaEmbeddedSignupButton clinicId={clinicId} onConnected={async () => {}} />}
     <WhatsAppTestMode />
     <GoogleCalendarConnection />
     <div className="grid gap-4 lg:grid-cols-3">

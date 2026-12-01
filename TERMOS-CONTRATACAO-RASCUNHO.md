@@ -4,7 +4,7 @@
 
 ## A. Minuta
 
-**Fornecedor.** 63.160.079 Fernando Oliveira Cruz, CNPJ 63.160.079/0001-38, endereço comercial Avenida do Líbano, 249 — Jardim Santo Antônio, Goiânia — GO, 74853-050, contato `winpsistemas@gmail.com`. Endereço informado pelo titular em 25/11/2026; conferir a correspondência com o cadastro empresarial antes de publicar estes termos.
+**Fornecedor.** 63.160.079 Fernando Oliveira Cruz, CNPJ 63.160.079/0001-38, endereço em Estância Quintas da Alvorada — Jardim Botânico, Brasília — DF, 71680-389, contato `winpsistemas@gmail.com`. Endereço corrigido pelo titular; conferir os dados completos do cadastro empresarial antes de publicar estes termos.
 
 **Serviço.** O Agenda Sorriso oferece software de agenda e atendimento para clínicas odontológicas. A demonstração pública usa dados fictícios, dispensa login e não grava as escolhas da simulação. O serviço real começa com agenda vazia, separada por clínica. O cadastro exige confirmação do e-mail e aprovação do administrador; a criação da conta, por si, não inicia cobrança nem garante aprovação.
 

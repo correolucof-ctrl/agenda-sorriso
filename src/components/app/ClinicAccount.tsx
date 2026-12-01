@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Building2, Check, Save } from "lucide-react";
+import { Building2, Check, Download, Save } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { Spinner } from "@/components/app/States";
 import { clinicRegistrationSchema, type ClinicRegistrationInput } from "@/lib/clinic-registration";
 import { clinicRegistrationOptions } from "@/lib/clinic-registration-query";
 import { saveClinicRegistration } from "@/lib/clinic-registration.functions";
+import { exportMyClinicData } from "@/lib/clinic-export.functions";
 import { PlanCatalog } from "@/components/app/PlanCatalog";
 import { getBillingSummary, openBillingPortal, startCheckout, startCreditPackCheckout } from "@/lib/billing.functions";
 import type { BillingPeriod } from "@/lib/commercial-plans";
@@ -23,12 +24,14 @@ export function ClinicAccount() {
   const { data } = useSuspenseQuery(clinicRegistrationOptions());
   const queryClient = useQueryClient();
   const save = useServerFn(saveClinicRegistration);
+  const exportClinic = useServerFn(exportMyClinicData);
   const loadBilling = useServerFn(getBillingSummary);
   const checkout = useServerFn(startCheckout);
   const billingPortal = useServerFn(openBillingPortal);
   const packCheckout = useServerFn(startCreditPackCheckout);
   const [busy, setBusy] = useState(false);
   const [billingBusy, setBillingBusy] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
   const [billing, setBilling] = useState<BillingSummary | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { portal } = useRouteContext({ from: "/_authenticated" });
@@ -64,6 +67,23 @@ export function ClinicAccount() {
     setBillingBusy(true);
     try { const result = await packCheckout({ data: { credits } }); window.location.assign(result.url); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível abrir o pagamento."); setBillingBusy(false); }
+  }
+
+  async function downloadData() {
+    setExportBusy(true);
+    try {
+      const data = await exportClinic();
+      const blob = new Blob([data], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `agenda-sorriso-dados-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      toast.success("Cópia dos dados preparada. Guarde o arquivo em local seguro.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível preparar os dados.");
+    } finally { setExportBusy(false); }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -115,6 +135,11 @@ export function ClinicAccount() {
         </form>
         <p className="mt-4 text-sm text-muted-foreground">{portal ? "O acesso à agenda é liberado após análise do cadastro." : "Este cadastro não substitui os dados da agenda de demonstração e não inicia uma cobrança."}</p>
       </section>
+      {portal && !portal.isAdmin && <section className="border-t pt-6">
+        <h2 className="text-lg font-semibold">Seus dados</h2>
+        <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Baixe uma cópia dos dados da sua clínica, inclusive pacientes, consultas e conversas. O arquivo contém dados pessoais: proteja-o após o download. A exportação também fica disponível se o acesso à agenda for suspenso.</p>
+        <Button className="mt-4" type="button" variant="outline" disabled={exportBusy} onClick={downloadData}>{exportBusy ? <Spinner /> : <Download aria-hidden />} Baixar dados da clínica</Button>
+      </section>}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Contratação</h2>
         <dl className="grid max-w-3xl gap-4 sm:grid-cols-3">

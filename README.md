@@ -4,9 +4,9 @@ Agenda e atendimento para clínicas odontológicas. Este repositório contém o 
 
 ## Estado
 
-O aplicativo está publicado em [agenda.winp.com.br](https://agenda.winp.com.br/), no Worker Cloudflare existente. O endereço técnico `agenda-sorriso.correo-lucof-708.workers.dev` continua disponível durante a transição. **As integrações ainda não foram verificadas de ponta a ponta**: WhatsApp Cloud API por clínica, transcrição, lembretes, Google Calendar e Stripe. Não tratar a presença do código como ativação do serviço. Envios e cobranças reais ficam desativados por padrão.
+O aplicativo está publicado em [agenda.winp.com.br](https://agenda.winp.com.br/), no Worker Cloudflare existente. O endereço técnico `agenda-sorriso.correo-lucof-708.workers.dev` continua disponível. O Google Agenda foi testado com uma clínica fictícia autorizada; o OAuth ainda está em modo de teste, sem liberação pública pelo Google. WhatsApp Cloud API por clínica, transcrição, envio de lembretes e cobrança real ainda dependem das integrações correspondentes. Envios e cobranças reais ficam desativados por padrão.
 
-O fluxo de cadastro com confirmação de e-mail, aprovação administrativa, agenda vazia, primeira consulta e bloqueio após suspensão foi verificado na versão publicada. Os demais critérios de liberação estão em `PLANO-PRODUTO.md`; o checkpoint mais recente fica em `STATUS-2026-11-24.md`.
+O fluxo de cadastro com confirmação de e-mail, aprovação administrativa, agenda vazia, primeira consulta e bloqueio após suspensão foi verificado na versão publicada. Os demais critérios de liberação estão em `PLANO-PRODUTO.md`; o checkpoint mais recente fica em `STATUS-2026-12-01.md`.
 
 ## Desenvolvimento
 
@@ -18,9 +18,10 @@ npm run dev
 npm test
 npx tsc --noEmit
 npm run build
+npm run verify:production-build
 ```
 
-Copie `.env.example` para `.env.local` e preencha apenas no ambiente local. O arquivo `.env.local` é ignorado pelo Git. Para o projeto existente, use a URL e a chave **publicável** do Supabase correspondente; nunca exponha a chave `service_role` no cliente. A versão de produção compila para `.output/server` e `.output/public`.
+Copie `.env.example` para `.env.local` e preencha apenas no ambiente local. O arquivo `.env.local` é ignorado pelo Git. Para o projeto existente, use a URL e a chave **publicável** do Supabase correspondente; nunca exponha a chave `service_role` no cliente. O build exige `VITE_STANDALONE=true`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. Execute `npm run verify:production-build` antes de `wrangler deploy`; ele impede publicar um build que não contém a configuração pública do projeto correto. A versão de produção compila para `.output/server` e `.output/public`.
 
 ## Banco e serviços
 
