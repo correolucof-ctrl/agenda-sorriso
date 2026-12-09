@@ -107,7 +107,10 @@ export function MetaEmbeddedSignupButton({ clinicId, onConnected }: { clinicId: 
     }
 
     window.addEventListener("message", onMessage);
-    timer = setTimeout(() => stop("O cadastro da Meta expirou. Tente novamente."), 120_000);
+    // The clinic may need to confirm the connection in its WhatsApp Business app.
+    // Keep the signup open for that human step; the short code deadline starts only
+    // after Meta returns the one-time exchange code.
+    timer = setTimeout(() => stop("O cadastro da Meta expirou. Tente novamente."), 15 * 60_000);
     try {
       const sdk = await loadFacebookSdk(appId);
       sdk.login((response) => {
