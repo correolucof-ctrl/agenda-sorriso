@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DemonstracaoRouteImport } from './routes/demonstracao'
 import { Route as ExclusaoDeDadosRouteImport } from './routes/exclusao-de-dados'
 import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
@@ -42,6 +43,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemonstracaoRoute = DemonstracaoRouteImport.update({
+  id: '/demonstracao',
+  path: '/demonstracao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExclusaoDeDadosRoute = ExclusaoDeDadosRouteImport.update({
@@ -137,6 +143,7 @@ const ApiPublicWhatsappWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/demonstracao': typeof DemonstracaoRoute
   '/exclusao-de-dados': typeof ExclusaoDeDadosRoute
   '/planos': typeof PlanosRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/demonstracao': typeof DemonstracaoRoute
   '/exclusao-de-dados': typeof ExclusaoDeDadosRoute
   '/planos': typeof PlanosRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/demonstracao': typeof DemonstracaoRoute
   '/exclusao-de-dados': typeof ExclusaoDeDadosRoute
   '/planos': typeof PlanosRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/demonstracao'
     | '/exclusao-de-dados'
     | '/planos'
     | '/politica-de-privacidade'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/demonstracao'
     | '/exclusao-de-dados'
     | '/planos'
     | '/politica-de-privacidade'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/demonstracao'
     | '/exclusao-de-dados'
     | '/planos'
     | '/politica-de-privacidade'
@@ -270,6 +282,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  DemonstracaoRoute: typeof DemonstracaoRoute
   ExclusaoDeDadosRoute: typeof ExclusaoDeDadosRoute
   PlanosRoute: typeof PlanosRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
@@ -301,6 +314,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demonstracao': {
+      id: '/demonstracao'
+      path: '/demonstracao'
+      fullPath: '/demonstracao'
+      preLoaderRoute: typeof DemonstracaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/exclusao-de-dados': {
@@ -456,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  DemonstracaoRoute: DemonstracaoRoute,
   ExclusaoDeDadosRoute: ExclusaoDeDadosRoute,
   PlanosRoute: PlanosRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,

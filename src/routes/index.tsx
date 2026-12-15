@@ -133,6 +133,7 @@ function Landing() {
               {demoStep !== "choose" && <Button size="sm" variant="ghost" onClick={() => { setDemoTime(""); setDemoStep("choose"); }}>{demoStep === "done" ? "Reiniciar" : "Trocar horário"}</Button>}
             </div>
             <p className="mt-3 text-xs text-muted-foreground">Os dados desta simulação não são salvos.</p>
+          <Button asChild variant="outline" className="mt-4"><Link to="/demonstracao">Abrir central de demonstração <ArrowRight aria-hidden /></Link></Button>
           </div>
         </div>
       </section>
