@@ -1,6 +1,6 @@
 # Liberação comercial do Agenda Sorriso
 
-Este guia cobre a frente comercial independente de WhatsApp. A migração 0011 está preparada no código e ainda precisa de validação no projeto Supabase de homologação. Não execute migrações ou publique termos sem conferir o ambiente e o texto aprovado.
+Este guia cobre a frente comercial independente de WhatsApp. A migração 0011 foi aplicada em produção em 15/12/2026. Antes de executar SQL em outro ambiente, confira o esquema e os backups. Não publique termos sem aprovação.
 
 ## 1. Segurança e e-mail
 
