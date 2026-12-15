@@ -1,8 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { createClinicCheckout, handleStripeWebhook } from "@/server/stripe-billing.server";
+import { createClinicCheckout, handleStripeWebhook, validateStripePrice } from "@/server/stripe-billing.server";
 import Stripe from "stripe";
 
 describe("Stripe billing gates", () => {
+  it("confere moeda, valor e periodicidade antes de abrir o checkout", () => {
+    const price = { active: true, currency: "brl", unit_amount: 3000, type: "recurring", recurring: { interval: "month", interval_count: 1 } };
+    expect(() => validateStripePrice(price as never, 3000, "monthly")).not.toThrow();
+    expect(() => validateStripePrice(price as never, 3000, "annual")).toThrow();
+    expect(() => validateStripePrice({ ...price, currency: "usd" } as never, 3000, "monthly")).toThrow();
+    expect(() => validateStripePrice(price as never, 5000, "monthly")).toThrow();
+    expect(() => validateStripePrice({ ...price, active: false } as never, 3000, "monthly")).toThrow();
+    expect(() => validateStripePrice({ active: true, currency: "brl", unit_amount: 1500, type: "one_time", recurring: null } as never, 1500, null)).not.toThrow();
+  });
   it("recusa o webhook sem segredo ou assinatura", async () => {
     const previous = process.env["STRIPE_WEBHOOK_SECRET"];
     delete process.env["STRIPE_WEBHOOK_SECRET"];
@@ -59,7 +68,7 @@ describe("Stripe billing gates", () => {
       maybeSingle: async () => ({ data: table === "billing_subscriptions" ? { stripe_customer_id: "cus_test" } : null, error: null }),
     }) }) }) };
     const payload = JSON.stringify({
-      id: "evt_test", type: "customer.subscription.updated",
+      id: "evt_test", livemode: false, type: "customer.subscription.updated",
       data: { object: { id: "sub_test" } },
     });
     const signature = stripe.webhooks.generateTestHeaderString({ payload, secret });
@@ -76,7 +85,7 @@ describe("Stripe billing gates", () => {
         id: "sub_test", customer: "cus_test", status: "active", metadata: { clinic_id: clinicId },
         items: { data: [{ price: { id: "price_other_plan" }, current_period_end: 1796000000 }] }, cancel_at_period_end: false,
       } as never);
-      const wrongPayload = JSON.stringify({ id: "evt_wrong_price", type: "customer.subscription.updated", data: { object: { id: "sub_test" } } });
+      const wrongPayload = JSON.stringify({ id: "evt_wrong_price", livemode: false, type: "customer.subscription.updated", data: { object: { id: "sub_test" } } });
       const wrongSignature = stripe.webhooks.generateTestHeaderString({ payload: wrongPayload, secret });
       const callsBefore = rpc.mock.calls.length;
       expect((await handleStripeWebhook(new Request("https://example.test/api/public/stripe/webhook", {
@@ -108,7 +117,7 @@ describe("Stripe billing gates", () => {
     } as never);
     const rpc = vi.fn(async () => ({ error: null }));
     const db = { from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { stripe_customer_id: "cus_clinic" } }) }) }) }), rpc };
-    const payload = JSON.stringify({ id: "evt_pack", type: "checkout.session.completed", data: { object: {
+    const payload = JSON.stringify({ id: "evt_pack", livemode: false, type: "checkout.session.completed", data: { object: {
       id: "cs_pack", mode: "payment", metadata: { kind: "credit_pack" },
     } } });
     const signature = stripe.webhooks.generateTestHeaderString({ payload, secret });

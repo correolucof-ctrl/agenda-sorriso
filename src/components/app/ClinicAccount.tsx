@@ -14,6 +14,7 @@ import { clinicRegistrationOptions } from "@/lib/clinic-registration-query";
 import { saveClinicRegistration } from "@/lib/clinic-registration.functions";
 import { exportMyClinicData } from "@/lib/clinic-export.functions";
 import { PlanCatalog } from "@/components/app/PlanCatalog";
+import { PrivacyControls } from "@/components/app/PrivacyControls";
 import { getBillingSummary, openBillingPortal, startCheckout, startCreditPackCheckout } from "@/lib/billing.functions";
 import type { BillingPeriod } from "@/lib/commercial-plans";
 
@@ -140,6 +141,7 @@ export function ClinicAccount() {
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Baixe uma cópia dos dados da sua clínica, inclusive pacientes, consultas e conversas. O arquivo contém dados pessoais: proteja-o após o download. A exportação também fica disponível se o acesso à agenda for suspenso.</p>
         <Button className="mt-4" type="button" variant="outline" disabled={exportBusy} onClick={downloadData}>{exportBusy ? <Spinner /> : <Download aria-hidden />} Baixar dados da clínica</Button>
       </section>}
+      {portal && !portal.isAdmin && data && <PrivacyControls />}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Contratação</h2>
         <dl className="grid max-w-3xl gap-4 sm:grid-cols-3">

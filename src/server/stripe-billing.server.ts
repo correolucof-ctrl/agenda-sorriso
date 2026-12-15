@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { BillingPeriod } from "@/lib/commercial-plans";
+import { COMMERCIAL_PLANS, CREDIT_PACKS, priceFor, type BillingPeriod } from "@/lib/commercial-plans";
 
 type Plan = "essencial" | "crescimento" | "profissional";
 type BillingDb = SupabaseClient;
@@ -10,10 +10,20 @@ const LEGACY_ORIGIN = "https://agenda-sorriso.correo-lucof-708.workers.dev";
 function stripeClient(): Stripe {
   const key = process.env["STRIPE_SECRET_KEY"];
   if (!key) throw new Error("Stripe ainda não configurada.");
-  if (process.env["STRIPE_LIVE_ENABLED"] !== "true" && !key.startsWith("sk_test_")) {
-    throw new Error("Somente a Stripe em modo de teste está autorizada.");
-  }
+  const live = process.env["STRIPE_LIVE_ENABLED"] === "true";
+  if (!(live ? key.startsWith("sk_live_") : key.startsWith("sk_test_")))
+    throw new Error("A chave Stripe não corresponde ao ambiente de cobrança configurado.");
   return new Stripe(key);
+}
+
+export function validateStripePrice(price: Pick<Stripe.Price, "active" | "currency" | "unit_amount" | "recurring" | "type">,
+  cents: number, period: BillingPeriod | null) {
+  const expectedInterval = period === "monthly" ? "month" : "year";
+  if (!price.active || price.currency !== "brl" || price.unit_amount !== cents ||
+    (period ? price.type !== "recurring" || price.recurring?.interval !== expectedInterval || price.recurring.interval_count !== 1
+      : price.type !== "one_time" || price.recurring !== null)) {
+    throw new Error("O preço configurado na Stripe não corresponde ao catálogo da Agenda Sorriso.");
+  }
 }
 
 function priceId(plan: Plan, period: BillingPeriod): string {
@@ -53,12 +63,15 @@ export async function createClinicCheckout(
     throw new Error("A clínica já possui uma assinatura ativa.");
   }
   const stripe = stripeClient();
+  const catalogPlan = COMMERCIAL_PLANS.find((item) => item.id === input.plan)!;
+  const configuredPrice = priceId(input.plan, input.period);
+  validateStripePrice(await stripe.prices.retrieve(configuredPrice), priceFor(catalogPlan, input.period), input.period);
   const origin = safeOrigin(input.origin);
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     ...(billing?.stripe_customer_id ? { customer: billing.stripe_customer_id } : { customer_email: input.email }),
     client_reference_id: input.clinicId,
-    line_items: [{ price: priceId(input.plan, input.period), quantity: 1 }],
+    line_items: [{ price: configuredPrice, quantity: 1 }],
     subscription_data: { metadata: { clinic_id: input.clinicId, plan: input.plan, period: input.period } },
     metadata: { clinic_id: input.clinicId, plan: input.plan, period: input.period },
     success_url: `${origin}/cadastro-clinica?checkout=success`,
@@ -87,9 +100,12 @@ export async function createCreditPackCheckout(db: BillingDb, clinicId: string, 
   if (access?.status !== "approved" || new Date(access.expires_at).getTime() <= Date.now() ||
     !billing?.stripe_customer_id || !["active", "trialing"].includes(billing.status) ||
     new Date(billing.current_period_end).getTime() <= Date.now()) throw new Error("Pacotes exigem assinatura ativa.");
-  const session = await stripeClient().checkout.sessions.create({
+  const stripe = stripeClient();
+  const configuredPrice = packPriceId(credits);
+  validateStripePrice(await stripe.prices.retrieve(configuredPrice), CREDIT_PACKS.find((item) => item.credits === credits)!.priceCents, null);
+  const session = await stripe.checkout.sessions.create({
     mode: "payment", customer: billing.stripe_customer_id, client_reference_id: clinicId,
-    line_items: [{ price: packPriceId(credits), quantity: 1 }],
+    line_items: [{ price: configuredPrice, quantity: 1 }],
     metadata: { clinic_id: clinicId, credits: String(credits), kind: "credit_pack" },
     success_url: `${SITE_ORIGIN}/configuracoes?pack=success`,
     cancel_url: `${SITE_ORIGIN}/configuracoes?pack=cancelled`,
@@ -112,6 +128,9 @@ export async function handleStripeWebhook(request: Request, db: BillingDb, strip
   const stripe = stripeOverride ?? stripeClient();
   try { event = await stripe.webhooks.constructEventAsync(raw, signature, secret); }
   catch { return new Response("Invalid signature", { status: 400 }); }
+  if (event.livemode !== (process.env["STRIPE_LIVE_ENABLED"] === "true")) {
+    return new Response("Stripe environment mismatch", { status: 422 });
+  }
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const incoming = event.data.object as Stripe.Checkout.Session;
     if (incoming.mode === "payment" && incoming.metadata?.["kind"] === "credit_pack") {

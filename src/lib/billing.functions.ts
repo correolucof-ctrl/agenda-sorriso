@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAcceptedTerms } from "@/lib/privacy.functions";
 
 const checkoutSchema = z.object({
   plan: z.enum(["essencial", "crescimento", "profissional"]),
@@ -35,6 +36,7 @@ export const startCheckout = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const db = context.supabase as unknown as SupabaseClient;
     const clinicId = await clinicIdForUser(db, context.userId);
+    await requireAcceptedTerms(db);
     const email = String(context.claims.email ?? "");
     if (!email) throw new Error("Confirme o e-mail da conta antes de contratar.");
     const { createClinicCheckout } = await import("@/server/stripe-billing.server");
@@ -56,6 +58,7 @@ export const startCreditPackCheckout = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const db = context.supabase as unknown as SupabaseClient;
     const clinicId = await clinicIdForUser(db, context.userId);
+    await requireAcceptedTerms(db);
     const { createCreditPackCheckout } = await import("@/server/stripe-billing.server");
     return { url: await createCreditPackCheckout(db, clinicId, data.credits) };
   });

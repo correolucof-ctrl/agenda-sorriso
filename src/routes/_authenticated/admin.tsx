@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/app/States";
+import { AdminPrivacyQueue } from "@/components/app/PrivacyControls";
 import { COMMERCIAL_PLANS } from "@/lib/commercial-plans";
 import { decideCommercialAccess, linkClinicWhatsAppNumber, listClinicWhatsAppNumbers, listCommercialApplications, setClinicReminderTemplate, setClinicWhatsAppStatus } from "@/lib/platform-admin.functions";
 
@@ -157,6 +158,7 @@ function Administration() {
           </Card>
         ); })}
       </div>
+      <AdminPrivacyQueue />
     </div>
   );
 }
