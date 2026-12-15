@@ -144,6 +144,11 @@ export function ClinicAccount() {
       {portal && !portal.isAdmin && data && <PrivacyControls />}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Contratação</h2>
+        {portal?.trial?.manageable && <div className="rounded-lg border border-primary/30 bg-primary/5 p-4" role="status">
+          <p className="font-semibold">Teste gratuito de 14 dias</p>
+          <p className="mt-1 text-sm text-muted-foreground">Plano {portal.trial.plan ?? "selecionado"} · vencimento em {new Date(portal.trial.expires_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}. Nenhuma cobrança automática será realizada.</p>
+          {portal.status === "expired" && <p className="mt-2 text-sm">O teste terminou. Entre em contato com a equipe para solicitar uma prorrogação.</p>}
+        </div>}
         <dl className="grid max-w-3xl gap-4 sm:grid-cols-3">
           <div><dt className="text-sm text-muted-foreground">Acesso atual</dt><dd className="mt-1 font-medium">{portal ? accessLabel(portal.status, Boolean(data)) : "Demonstração"}</dd></div>
           <div><dt className="text-sm text-muted-foreground">Plano aprovado</dt><dd className="mt-1 font-medium">{billing?.access?.plan ?? "Nenhum"}</dd></div>
@@ -153,8 +158,9 @@ export function ClinicAccount() {
         {billing?.subscription?.stripe_customer_id && <Button type="button" variant="outline" disabled={billingBusy} onClick={manageBilling}>Gerenciar assinatura</Button>}
         {portal?.status === "awaiting_payment" && <p className="max-w-3xl text-sm text-muted-foreground">Sua clínica foi aprovada. Contrate o plano selecionado para liberar a agenda.</p>}
       </section>
-      <PlanCatalog approvedPlan={billing?.access?.status === "approved" && billing.access.payment_required ? billing.access.plan as PlanId : null} onCheckout={portal?.status === "awaiting_payment" ? beginCheckout : undefined}
-        onBuyPack={portal?.status === "active" && billing?.subscription?.status === "active" ? buyPack : undefined} busy={billingBusy} />
+      {(!portal || (!portal.trial?.manageable && portal.status !== "pending" && portal.status !== "unregistered")) &&
+        <PlanCatalog approvedPlan={billing?.access?.status === "approved" && billing.access.payment_required ? billing.access.plan as PlanId : null} onCheckout={portal?.status === "awaiting_payment" ? beginCheckout : undefined}
+          onBuyPack={portal?.status === "active" && billing?.subscription?.status === "active" ? buyPack : undefined} busy={billingBusy} />}
       {(!portal || portal.status === "active") && <section className="border-t pt-6">
         <h2 className="text-lg font-semibold">Configuração do atendimento</h2>
         <div className="mt-4 flex flex-wrap gap-3">

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { trialActionSchema } from "@/lib/clinic-trial";
 
 const decisionSchema = z.object({
   target_clinic: z.string().uuid(),
@@ -20,6 +21,9 @@ const applicationSchema = z.object({
   expires_at: z.string().nullable(),
 });
 
+const trialSchema = z.object({ clinic_id: z.string().uuid(), started_at: z.string(),
+  expires_at: z.string(), manageable: z.boolean() });
+
 export const listCommercialApplications = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -27,7 +31,24 @@ export const listCommercialApplications = createServerFn({ method: "GET" })
     const { data, error } = await client.rpc("list_commercial_applications");
     if (error?.code === "42501") return null;
     if (error) throw new Error("Não foi possível consultar os cadastros comerciais.");
-    return applicationSchema.array().parse(data);
+    const trials = await client.rpc("admin_clinic_trials");
+    if (trials.error) throw new Error("Não foi possível consultar os testes gratuitos.");
+    const byClinic = new Map(trialSchema.array().parse(trials.data).map((trial) => [trial.clinic_id, trial]));
+    return applicationSchema.array().parse(data).map((application) => ({ ...application,
+      trial: byClinic.get(application.clinic_id) ?? null }));
+  });
+
+export const manageClinicTrial = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: unknown) => trialActionSchema.parse(value))
+  .handler(async ({ context, data }) => {
+    const client = context.supabase as unknown as SupabaseClient;
+    const result = await client.rpc("manage_clinic_trial", data);
+    if (result.error?.code === "42501") throw new Error("Acesso administrativo obrigatório.");
+    if (result.error?.code === "P0002") throw new Error("É necessário um cadastro real com e-mail confirmado.");
+    if (result.error?.code === "22023") throw new Error("A ação não está disponível para esta clínica. Confira o estado do teste e do acesso.");
+    if (result.error) throw new Error("Não foi possível atualizar o teste gratuito.");
+    return { expiresAt: String(result.data) };
   });
 
 export const decideCommercialAccess = createServerFn({ method: "POST" })

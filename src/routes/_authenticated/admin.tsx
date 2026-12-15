@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/app/States";
 import { AdminPrivacyQueue } from "@/components/app/PrivacyControls";
 import { COMMERCIAL_PLANS } from "@/lib/commercial-plans";
-import { decideCommercialAccess, linkClinicWhatsAppNumber, listClinicWhatsAppNumbers, listCommercialApplications, setClinicReminderTemplate, setClinicWhatsAppStatus } from "@/lib/platform-admin.functions";
+import { decideCommercialAccess, manageClinicTrial, linkClinicWhatsAppNumber, listClinicWhatsAppNumbers, listCommercialApplications, setClinicReminderTemplate, setClinicWhatsAppStatus } from "@/lib/platform-admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   loader: async () => {
@@ -31,11 +31,33 @@ const statusLabel = {
 function Administration() {
   const { applications, numberIntegration } = Route.useLoaderData();
   const decide = useServerFn(decideCommercialAccess);
+  const manageTrial = useServerFn(manageClinicTrial);
   const linkNumber = useServerFn(linkClinicWhatsAppNumber);
   const setNumberStatus = useServerFn(setClinicWhatsAppStatus);
   const saveTemplate = useServerFn(setClinicReminderTemplate);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+
+  async function updateTrial(clinicId: string, action: "start" | "extend" | "suspend" | "resume", plan: string | null = null) {
+    const selected = COMMERCIAL_PLANS.find((item) => item.id === plan)?.id ?? null;
+    setBusy(true);
+    try {
+      await manageTrial({ data: { target_clinic: clinicId, trial_action: action, selected_plan: selected } });
+      await router.invalidate();
+      toast.success(action === "start" ? "Teste gratuito de 14 dias liberado." : "Teste atualizado.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível atualizar o teste."); }
+    finally { setBusy(false); }
+  }
+
+  async function rejectPending(clinicId: string) {
+    setBusy(true);
+    try {
+      await decide({ data: { target_clinic: clinicId, next_status: "rejected", selected_plan: null, expiration: null } });
+      await router.invalidate();
+      toast.success("Cadastro rejeitado.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível rejeitar o cadastro."); }
+    finally { setBusy(false); }
+  }
 
   async function decideApplication(event: FormEvent<HTMLFormElement>, clinicId: string) {
     event.preventDefault();
@@ -114,8 +136,27 @@ function Administration() {
               <CardTitle>{clinic.clinic_name}</CardTitle>
               <p className="break-words text-sm text-muted-foreground">{clinic.responsible_name} · {clinic.contact_email} · {statusLabel[clinic.status]}</p>
             </CardHeader>
-            <CardContent>
-              <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => decideApplication(event, clinic.clinic_id)}>
+              <CardContent>
+                {clinic.trial?.manageable ? <div className="space-y-3">
+                  <p className="text-sm">Teste gratuito · {clinic.plan ?? "Plano"} · até {new Date(clinic.trial.expires_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {clinic.status === "approved" && <><Button disabled={busy} onClick={() => updateTrial(clinic.clinic_id, "extend")}>Prorrogar 14 dias</Button>
+                      <Button variant="outline" disabled={busy} onClick={() => updateTrial(clinic.clinic_id, "suspend")}>Suspender teste</Button></>}
+                    {clinic.status === "suspended" && <Button disabled={busy || new Date(clinic.trial.expires_at).getTime() <= Date.now()} onClick={() => updateTrial(clinic.clinic_id, "resume")}>Reativar teste</Button>}
+                  </div>
+                </div> : !clinic.trial && (clinic.status === "pending" || clinic.status === "rejected") ?
+                <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+                  event.preventDefault();
+                  void updateTrial(clinic.clinic_id, "start", String(new FormData(event.currentTarget).get("plan") ?? ""));
+                }}>
+                  <label className="grid gap-1 text-sm">Plano do teste
+                    <select name="plan" defaultValue="essencial" className="h-9 rounded-md border bg-background px-2">
+                      {COMMERCIAL_PLANS.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
+                    </select>
+                  </label>
+                  <Button type="submit" disabled={busy}>Liberar teste de 14 dias</Button>
+                  {clinic.status === "pending" && <Button type="button" variant="outline" disabled={busy} onClick={() => rejectPending(clinic.clinic_id)}>Rejeitar</Button>}
+                </form> : !clinic.trial && <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => decideApplication(event, clinic.clinic_id)}>
                 <label className="grid gap-1 text-sm">
                   Plano
                   <select name="plan" defaultValue={clinic.plan ?? ""} className="h-9 rounded-md border bg-background px-2">
@@ -130,7 +171,7 @@ function Administration() {
                 <Button type="submit" value="approved" disabled={busy}>{clinic.status === "suspended" ? "Reativar" : "Aprovar"}</Button>
                 <Button type="submit" value="suspended" variant="outline" disabled={busy || clinic.status !== "approved"}>Suspender</Button>
                 <Button type="submit" value="rejected" variant="outline" disabled={busy || clinic.status === "rejected"}>Rejeitar</Button>
-              </form>
+              </form>}
               <div className="mt-5 border-t pt-5">
                 <h3 className="font-semibold">WhatsApp oficial da clínica</h3>
                 {!numberIntegration.configured ? <p className="mt-2 text-sm text-muted-foreground">A conexão de números será liberada após configurar a chave protegida do servidor.</p> : <>

@@ -2,17 +2,19 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { clinicRegistrationSchema } from "@/lib/clinic-registration";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { myTrialSchema } from "@/lib/clinic-trial";
 
 export const getClinicPortal = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const client = context.supabase as unknown as SupabaseClient;
-    const [status, admin] = await Promise.all([
+    const [status, admin, trial] = await Promise.all([
       client.rpc("get_clinic_portal_status"),
       client.rpc("is_platform_admin"),
+      client.rpc("my_clinic_trial"),
     ]);
-    if (status.error || admin.error) throw new Error("Não foi possível consultar o acesso da clínica.");
-    return { status: String(status.data), isAdmin: admin.data === true };
+    if (status.error || admin.error || trial.error) throw new Error("Não foi possível consultar o acesso da clínica.");
+    return { status: String(status.data), isAdmin: admin.data === true, trial: myTrialSchema.parse(trial.data) };
   });
 
 export const getClinicRegistration = createServerFn({ method: "GET" })

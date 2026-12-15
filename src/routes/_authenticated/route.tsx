@@ -42,6 +42,10 @@ function AuthenticatedLayout() {
   }
   return (
     <AppShell email={user.email ?? "Conta conectada"}>
+      {portal?.trial?.manageable && <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm" role="status">
+        <span><strong>Teste gratuito</strong> · válido até {new Date(portal.trial.expires_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>
+        <Link to="/cadastro-clinica" className="font-medium text-primary underline underline-offset-4">Ver acesso</Link>
+      </div>}
       <Outlet />
     </AppShell>
   );
