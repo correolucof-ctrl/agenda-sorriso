@@ -4,7 +4,7 @@ Este repositório é a versão independente do aplicativo originalmente exportad
 
 ## Regras de implementação
 
-- A demonstração fica na página inicial, sem login e sem persistência. Dados de cada clínica real são isolados por `clinic_id` e RLS. Uma clínica nova começa com a agenda vazia.
+- A demonstração é acessível pela página inicial em `/demonstracao`, sem login ou persistência no banco. A sessão temporária fica na memória do navegador e expira em uma hora. Dados de cada clínica real são isolados por `clinic_id` e RLS. Uma clínica nova começa com a agenda vazia.
 - A conta administrativa gerencia a plataforma e não deve funcionar como clínica. Cadastro exige e-mail confirmado, aprovação administrativa e acesso vigente.
 - Disponibilidade e reservas são validadas no servidor e pela restrição de conflito do banco. A IA não inventa horários, preços ou orientação clínica; urgências usam resposta fixa e encaminhamento humano.
 - Cada clínica usa seu próprio número oficial da Meta. Assinatura de webhook, escopo do número e estado da clínica são verificados antes do processamento. Transcrição e mensagens enviadas exigem credenciais do servidor.

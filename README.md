@@ -1,6 +1,6 @@
 # Agenda Sorriso
 
-Agenda e atendimento para clínicas odontológicas. Este repositório contém o aplicativo independente em TanStack Start/React, as migrações SQL e o Worker de tarefas agendadas. A demonstração pública na página inicial usa somente estado do navegador: não exige login nem grava seus dados.
+Agenda e atendimento para clínicas odontológicas. Este repositório contém o aplicativo independente em TanStack Start/React, as migrações SQL e o Worker de tarefas agendadas. O botão **Testar demonstração** abre `/demonstracao`, onde o visitante configura a clínica, os horários, profissionais e serviços, simula atendimentos e acompanha a agenda. A sessão usa somente memória do navegador, sem login, gravação no banco ou conexão WhatsApp. Ela termina ao sair, encerrar manualmente ou completar uma hora. Em abas suspensas, a expiração é aplicada assim que a página volta a executar.
 
 ## Estado
 

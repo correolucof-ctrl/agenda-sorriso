@@ -26,7 +26,7 @@ function PlansPage() {
       <h1 className="mt-4 text-3xl font-bold">Agenda Sorriso</h1>
       <p className="mb-8 mt-3 max-w-2xl text-muted-foreground">Assinaturas mensais e anuais para o software de atendimento e agenda odontológica.</p>
       <PlanCatalog />
-      <div className="mt-8 border-t pt-6"><Button asChild><a href="/#demonstracao">Testar a demonstração <ArrowRight aria-hidden /></a></Button></div>
+      <div className="mt-8 border-t pt-6"><Button asChild><Link to="/demonstracao">Testar a demonstração <ArrowRight aria-hidden /></Link></Button></div>
       <div className="mt-8"><SellerDetails /></div>
     </main>
   </div>;

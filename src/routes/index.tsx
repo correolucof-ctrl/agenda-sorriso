@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BellRing, CalendarCheck2, CalendarClock, CircleSlash, MessageCircle, Mic, Phone, ShieldAlert, UserRound } from "lucide-react";
+import { ArrowRight, BellRing, CalendarCheck2, CalendarClock, CircleSlash, MessageCircle, Mic, Phone, ShieldAlert, Settings, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,8 +35,6 @@ const CAPABILITIES = [
 
 function Landing() {
   const [signedIn, setSignedIn] = useState(false);
-  const [demoStep, setDemoStep] = useState<"choose" | "confirm" | "done">("choose");
-  const [demoTime, setDemoTime] = useState("");
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
   }, []);
@@ -66,11 +64,11 @@ function Landing() {
             Atendimento odontológico 24h que agenda sozinho.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted-foreground">
-            Organize a agenda da clínica e prepare o atendimento automático dos pacientes no número oficial da sua clínica. Veja ao lado uma conversa simulada: escolha um horário e acompanhe a confirmação da consulta.
+            Organize a agenda da clínica e prepare o atendimento dos pacientes. Na demonstração, configure a clínica, seus profissionais e horários e acompanhe uma consulta do início ao fim.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg" className="h-12 px-6">
-              <a href="#demonstracao">Testar demonstração <ArrowRight aria-hidden /></a>
+              <Link to="/demonstracao">Testar demonstração <ArrowRight aria-hidden /></Link>
             </Button>
             <Button asChild size="lg" variant="success" className="h-12 px-6">
               <a href={whatsappChatLink()} target="_blank" rel="noopener noreferrer">
@@ -94,47 +92,19 @@ function Landing() {
               . Esse número é para conversar com a equipe comercial.
             </span>
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">A demonstração usa dados fictícios, não exige conta e não salva informações. O cadastro da clínica começa em <Link to={cta} className="underline">Entrar</Link>.</p>
+          <p className="mt-2 text-sm text-muted-foreground">A demonstração completa não exige conta. Os dados são temporários. Para uso permanente, acesse <Link to={cta} className="underline">Entrar</Link>.</p>
         </div>
 
-        <div id="demonstracao" className="relative scroll-mt-6" aria-label="Demonstração interativa">
-          <div className="absolute -inset-6 rounded-[2rem] bg-grid-soft" aria-hidden />
-          <div className="relative rounded-2xl border bg-card p-4 shadow-float">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div className="flex items-center gap-2.5">
-                <span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary">
-                  <UserRound className="size-4" aria-hidden />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold">Ana Beatriz Lima</p>
-                  <p className="text-xs text-muted-foreground">WhatsApp simulado</p>
-                </div>
-              </div>
-              <Badge variant="info">Agendar</Badge>
-            </div>
-            <div className="space-y-2.5 bg-chat px-1 py-4 text-sm">
-              <div className="ml-auto w-fit max-w-[80%] rounded-2xl rounded-br-md bg-bubble-out px-3.5 py-2 text-bubble-out-foreground">
-                Oi, queria marcar uma limpeza essa semana, de preferência à tarde.
-              </div>
-              <div className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-bubble-in px-3.5 py-2 shadow-card">
-                Para limpeza (45 min), tenho estes horários:
-                <br />1. qui. 14:00 com Dra. Camila Azevedo
-                <br />2. sex. 15:30 com Dra. Helena Prado
-              </div>
-              {demoStep !== "choose" && <div className="w-fit max-w-[85%] rounded-2xl bg-bubble-in px-3.5 py-2 shadow-card" role="status">
-                {demoStep === "confirm" ? `Confirma a limpeza ${demoTime}?` : `Consulta simulada confirmada ${demoTime}. O lembrete foi colocado na fila fictícia.`}
-              </div>}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {demoStep === "choose" && ["quinta às 14:00", "sexta às 15:30"].map((time) =>
-                <Button key={time} size="sm" variant="outline" onClick={() => { setDemoTime(time); setDemoStep("confirm"); }}>{time}</Button>,
-              )}
-              {demoStep === "confirm" && <Button size="sm" onClick={() => setDemoStep("done")}>Confirmar</Button>}
-              {demoStep !== "choose" && <Button size="sm" variant="ghost" onClick={() => { setDemoTime(""); setDemoStep("choose"); }}>{demoStep === "done" ? "Reiniciar" : "Trocar horário"}</Button>}
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">Os dados desta simulação não são salvos.</p>
-          <Button asChild variant="outline" className="mt-4"><Link to="/demonstracao">Abrir central de demonstração <ArrowRight aria-hidden /></Link></Button>
-          </div>
+        <div id="demonstracao" className="relative scroll-mt-6 rounded-2xl border bg-card p-5 shadow-float" aria-label="Prévia da demonstração">
+          <Badge variant="demo">Experiência interativa</Badge>
+          <h2 className="mt-4 text-2xl font-bold">Sua clínica na demonstração</h2>
+          <div className="mt-5 space-y-3">{[
+            { icon: Settings, label: "Configure a clínica e seus horários" },
+            { icon: MessageCircle, label: "Converse com o agente como paciente" },
+            { icon: CalendarCheck2, label: "Acompanhe a consulta na agenda" },
+            { icon: Users, label: "Experimente com pacientes fictícios" },
+          ].map(({ icon: Icon, label }) => <div key={label} className="flex items-center gap-3 rounded-xl border bg-background p-3 text-sm"><Icon className="size-5 shrink-0 text-primary" aria-hidden />{label}</div>)}</div>
+          <Button asChild className="mt-5"><Link to="/demonstracao">Abrir demonstração completa <ArrowRight aria-hidden /></Link></Button>
         </div>
       </section>
 

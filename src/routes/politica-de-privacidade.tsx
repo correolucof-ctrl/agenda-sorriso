@@ -24,7 +24,7 @@ function PrivacyPolicy() {
       <p className="text-sm font-semibold text-primary">Agenda Sorriso</p>
       <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Política de Privacidade</h1>
       <p className="mt-3 text-sm text-muted-foreground">Última atualização: 1º de dezembro de 2026.</p>
-      <p className="mt-8 text-base leading-7">Esta política explica como o Agenda Sorriso trata dados no site, no cadastro das clínicas e no serviço de agenda e atendimento odontológico. A demonstração da página inicial usa apenas dados fictícios e não grava as escolhas feitas nela.</p>
+      <p className="mt-8 text-base leading-7">Esta política explica como o Agenda Sorriso trata dados no site, no cadastro das clínicas e no serviço de agenda e atendimento odontológico. A demonstração acessada pela página inicial usa dados fictícios temporários na memória do navegador e não grava suas escolhas no banco.</p>
 
       <section className="mt-10 space-y-3" aria-labelledby="responsavel">
         <h2 id="responsavel" className="text-xl font-bold">1. Quem trata os dados</h2>
@@ -58,7 +58,7 @@ function PrivacyPolicy() {
       <section className="mt-10 space-y-3" aria-labelledby="retencao">
         <h2 id="retencao" className="text-xl font-bold">5. Armazenamento e proteção</h2>
         <p className="leading-7">Os registros são mantidos pelo tempo necessário para prestar o serviço, atender solicitações e cumprir obrigações legais ou de defesa de direitos. O prazo concreto depende do tipo de dado e da finalidade. Após esse período, os dados são eliminados ou anonimizados quando cabível. Aplicamos controles de acesso por clínica, autenticação e proteção de credenciais das integrações. Nenhuma medida técnica elimina totalmente os riscos de segurança.</p>
-        <p className="leading-7">As escolhas da demonstração pública permanecem apenas na sessão da página e não são gravadas na agenda. O site pode manter os dados técnicos estritamente necessários para o funcionamento da sessão autenticada.</p>
+        <p className="leading-7">As escolhas da demonstração pública permanecem apenas na memória da página. A sessão é encerrada ao sair, ao selecionar Encerrar demonstração ou após uma hora. Não há conexão com o WhatsApp nessa demonstração. O site pode manter os dados técnicos estritamente necessários para o funcionamento da sessão autenticada.</p>
       </section>
 
       <section className="mt-10 space-y-3" aria-labelledby="direitos">
