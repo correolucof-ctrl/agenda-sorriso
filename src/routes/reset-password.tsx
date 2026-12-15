@@ -21,22 +21,23 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
 });
 
-function ResetPassword() {
+export function ResetPassword() {
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (window.location.hash.includes("type=recovery")) setReady(true);
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setReady(true);
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session) setReady(true);
+      if (event === "SIGNED_OUT") setReady(false);
     });
     return () => data.subscription.unsubscribe();
   }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!ready) return;
     const password = String(new FormData(e.currentTarget).get("password") ?? "");
     if (password.length < 8) {
       setError("A senha precisa ter pelo menos 8 caracteres");
