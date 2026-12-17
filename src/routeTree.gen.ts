@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ConfirmarAlertaRouteImport } from './routes/confirmar-alerta'
 import { Route as DemonstracaoRouteImport } from './routes/demonstracao'
 import { Route as ExclusaoDeDadosRouteImport } from './routes/exclusao-de-dados'
 import { Route as PlanosRouteImport } from './routes/planos'
@@ -26,6 +27,7 @@ import { Route as AuthenticatedLembretesRouteImport } from './routes/_authentica
 import { Route as AuthenticatedPacientesRouteImport } from './routes/_authenticated/pacientes'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedSimuladorRouteImport } from './routes/_authenticated/simulador'
+import { Route as ApiInternalClinicalRunRouteImport } from './routes/api/internal/clinical.run'
 import { Route as ApiInternalJobsRunRouteImport } from './routes/api/internal/jobs.run'
 import { Route as ApiPublicGoogleCalendarCallbackRouteImport } from './routes/api/public/google-calendar.callback'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe.webhook'
@@ -43,6 +45,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmarAlertaRoute = ConfirmarAlertaRouteImport.update({
+  id: '/confirmar-alerta',
+  path: '/confirmar-alerta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemonstracaoRoute = DemonstracaoRouteImport.update({
@@ -117,6 +124,11 @@ const AuthenticatedSimuladorRoute = AuthenticatedSimuladorRouteImport.update({
   path: '/simulador',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiInternalClinicalRunRoute = ApiInternalClinicalRunRouteImport.update({
+  id: '/api/internal/clinical/run',
+  path: '/api/internal/clinical/run',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiInternalJobsRunRoute = ApiInternalJobsRunRouteImport.update({
   id: '/api/internal/jobs/run',
   path: '/api/internal/jobs/run',
@@ -143,6 +155,7 @@ const ApiPublicWhatsappWebhookRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/confirmar-alerta': typeof ConfirmarAlertaRoute
   '/demonstracao': typeof DemonstracaoRoute
   '/exclusao-de-dados': typeof ExclusaoDeDadosRoute
   '/planos': typeof PlanosRoute
@@ -157,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/pacientes': typeof AuthenticatedPacientesRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/simulador': typeof AuthenticatedSimuladorRoute
+  '/api/internal/clinical/run': typeof ApiInternalClinicalRunRoute
   '/api/internal/jobs/run': typeof ApiInternalJobsRunRoute
   '/api/public/google-calendar/callback': typeof ApiPublicGoogleCalendarCallbackRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
@@ -165,6 +179,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/confirmar-alerta': typeof ConfirmarAlertaRoute
   '/demonstracao': typeof DemonstracaoRoute
   '/exclusao-de-dados': typeof ExclusaoDeDadosRoute
   '/planos': typeof PlanosRoute
@@ -179,6 +194,7 @@ export interface FileRoutesByTo {
   '/pacientes': typeof AuthenticatedPacientesRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/simulador': typeof AuthenticatedSimuladorRoute
+  '/api/internal/clinical/run': typeof ApiInternalClinicalRunRoute
   '/api/internal/jobs/run': typeof ApiInternalJobsRunRoute
   '/api/public/google-calendar/callback': typeof ApiPublicGoogleCalendarCallbackRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
@@ -189,6 +205,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/confirmar-alerta': typeof ConfirmarAlertaRoute
   '/demonstracao': typeof DemonstracaoRoute
   '/exclusao-de-dados': typeof ExclusaoDeDadosRoute
   '/planos': typeof PlanosRoute
@@ -203,6 +220,7 @@ export interface FileRoutesById {
   '/_authenticated/pacientes': typeof AuthenticatedPacientesRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/simulador': typeof AuthenticatedSimuladorRoute
+  '/api/internal/clinical/run': typeof ApiInternalClinicalRunRoute
   '/api/internal/jobs/run': typeof ApiInternalJobsRunRoute
   '/api/public/google-calendar/callback': typeof ApiPublicGoogleCalendarCallbackRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
@@ -213,6 +231,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/confirmar-alerta'
     | '/demonstracao'
     | '/exclusao-de-dados'
     | '/planos'
@@ -227,6 +246,7 @@ export interface FileRouteTypes {
     | '/pacientes'
     | '/painel'
     | '/simulador'
+    | '/api/internal/clinical/run'
     | '/api/internal/jobs/run'
     | '/api/public/google-calendar/callback'
     | '/api/public/stripe/webhook'
@@ -235,6 +255,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/confirmar-alerta'
     | '/demonstracao'
     | '/exclusao-de-dados'
     | '/planos'
@@ -249,6 +270,7 @@ export interface FileRouteTypes {
     | '/pacientes'
     | '/painel'
     | '/simulador'
+    | '/api/internal/clinical/run'
     | '/api/internal/jobs/run'
     | '/api/public/google-calendar/callback'
     | '/api/public/stripe/webhook'
@@ -258,6 +280,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/confirmar-alerta'
     | '/demonstracao'
     | '/exclusao-de-dados'
     | '/planos'
@@ -272,6 +295,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pacientes'
     | '/_authenticated/painel'
     | '/_authenticated/simulador'
+    | '/api/internal/clinical/run'
     | '/api/internal/jobs/run'
     | '/api/public/google-calendar/callback'
     | '/api/public/stripe/webhook'
@@ -282,11 +306,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ConfirmarAlertaRoute: typeof ConfirmarAlertaRoute
   DemonstracaoRoute: typeof DemonstracaoRoute
   ExclusaoDeDadosRoute: typeof ExclusaoDeDadosRoute
   PlanosRoute: typeof PlanosRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiInternalClinicalRunRoute: typeof ApiInternalClinicalRunRoute
   ApiInternalJobsRunRoute: typeof ApiInternalJobsRunRoute
   ApiPublicGoogleCalendarCallbackRoute: typeof ApiPublicGoogleCalendarCallbackRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
@@ -314,6 +340,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirmar-alerta': {
+      id: '/confirmar-alerta'
+      path: '/confirmar-alerta'
+      fullPath: '/confirmar-alerta'
+      preLoaderRoute: typeof ConfirmarAlertaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demonstracao': {
@@ -414,6 +447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSimuladorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/internal/clinical/run': {
+      id: '/api/internal/clinical/run'
+      path: '/api/internal/clinical/run'
+      fullPath: '/api/internal/clinical/run'
+      preLoaderRoute: typeof ApiInternalClinicalRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/internal/jobs/run': {
       id: '/api/internal/jobs/run'
       path: '/api/internal/jobs/run'
@@ -476,11 +516,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ConfirmarAlertaRoute: ConfirmarAlertaRoute,
   DemonstracaoRoute: DemonstracaoRoute,
   ExclusaoDeDadosRoute: ExclusaoDeDadosRoute,
   PlanosRoute: PlanosRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiInternalClinicalRunRoute: ApiInternalClinicalRunRoute,
   ApiInternalJobsRunRoute: ApiInternalJobsRunRoute,
   ApiPublicGoogleCalendarCallbackRoute: ApiPublicGoogleCalendarCallbackRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,

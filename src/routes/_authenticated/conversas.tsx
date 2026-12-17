@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChatMessages } from "@/components/app/ChatMessages";
+import { ClinicalAlertCenter } from "@/components/app/ClinicalAlertCenter";
 import { EmptyState, ErrorState, LoadingRows, PageHeader, Spinner } from "@/components/app/States";
 import { useClinic, useConversations, useMessages, type Conversation } from "@/hooks/use-clinic";
 import { formatDateTime } from "@/lib/time";
@@ -63,6 +64,7 @@ function ConversationsPage() {
   return (
     <div>
       <PageHeader title="Conversas" description="Todas as conversas do canal simulado. A equipe assume quando há urgência, pedido de atendente ou baixa confiança do agente." />
+      {clinic.data?.id && <ClinicalAlertCenter key={clinic.data.id} clinicId={clinic.data.id} />}
       <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
         <Card className={cn("overflow-hidden shadow-card", selected && "hidden lg:block")}>
           <div className="border-b p-3">
@@ -94,7 +96,7 @@ function ConversationsPage() {
         </Card>
         <div className={cn(!selected && "hidden lg:block")}>
           {selected ? (
-            <ConversationDetail conversation={selected} tz={tz} onBack={() => navigate({ search: {} })} />
+            <ConversationDetail key={selected.id} conversation={selected} tz={tz} onBack={() => navigate({ search: {} })} />
           ) : (
             <EmptyState title="Selecione uma conversa" description="Escolha uma conversa da lista para ver o histórico e assumir o atendimento." className="h-full min-h-80" />
           )}

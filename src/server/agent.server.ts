@@ -22,6 +22,8 @@ import {
 import type { Slot } from "@/lib/scheduling";
 import { businessDate, clockLabel, formatDateLong, formatSlotLabel, formatTime, parseClock, WEEKDAYS_SHORT } from "@/lib/time";
 import { polishReply } from "./ai.server";
+import { classifyTriage, TRIAGE_SAFETY_REPLY } from "@/lib/clinical-triage";
+import { approvedGuidance, recordClinicalAlert } from "./clinical-alerts.server";
 import {
   computeSlots,
   loadClinicContext,
@@ -731,7 +733,10 @@ export async function processPatientMessage(
   if (error) throw new Error(error.message);
   if (!conv) throw new Error("Conversa não encontrada.");
   const ctx = await loadClinicContext(sb, conv.clinic_id);
-  const intent = classifyIntent(input.text);
+  const priority = classifyTriage(input.text);
+  const baseIntent = classifyIntent(input.text);
+  const intent = priority === "urgent" || priority === "emergency" ? "urgencia"
+    : baseIntent === "humano" ? "humano" : priority === "moderate" ? "duvida" : baseIntent;
   const now = new Date().toISOString();
 
   const ins = await sb
@@ -749,7 +754,19 @@ export async function processPatientMessage(
     .single();
   if (ins.error) throw new Error(ins.error.message);
 
+  if (priority !== "normal") {
+    try { await recordClinicalAlert(conv.id, ins.data.id, priority, conv.channel); }
+    catch { console.error("[clinical-alerts] Registro de alerta pendente."); }
+  }
+
   if (conv.status === "pending_human" || conv.status === "human") {
+    if (priority === "emergency") {
+      const safety = await sb.from("messages").insert({ clinic_id: conv.clinic_id, conversation_id: conv.id,
+        sender: "agent", content: TRIAGE_SAFETY_REPLY.emergency });
+      if (safety.error) throw new Error(safety.error.message);
+      return { intent, intentLabel: INTENT_LABELS[intent], status: conv.status, step: "handoff", lastAction: "Aviso de segurança", action: null, aiUsed: false, lastBooked: null,
+        replies: [{ content: TRIAGE_SAFETY_REPLY.emergency, options: [] }] };
+    }
     await sb.from("messages").insert({
       clinic_id: conv.clinic_id,
       conversation_id: conv.id,
@@ -769,7 +786,14 @@ export async function processPatientMessage(
   }
 
   let outcome: Outcome;
-  if (!patientId) {
+  if (priority === "urgent" || priority === "emergency") {
+    outcome = handoff(state, TRIAGE_SAFETY_REPLY[priority], "Encaminhamento clínico prioritário", true);
+  } else if (priority === "moderate" && intent !== "humano") {
+    const guidance = await approvedGuidance(conv.clinic_id).catch(() => null);
+    outcome = { replies: [{ content: (guidance ? guidance + "\n" : "") +
+      "Essa questão precisa de avaliação odontológica. Para consultar horários, escreva “quero agendar uma avaliação”." }],
+      state: { ...state, lastAction: "Orientação geral e alerta à equipe" } };
+  } else if (!patientId) {
     outcome = handoff(state, "Não encontrei seu cadastro. Vou transferir para a equipe concluir o atendimento.", "Contato sem cadastro");
   } else {
     outcome = await decide({ sb, ctx, patientId, firstName, text: input.text, intent, state, today: businessDate(new Date(), ctx.clinic.timezone) });

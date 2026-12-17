@@ -86,7 +86,7 @@ export function classifyIntent(text: string): Intent {
   const t = normalize(text);
   if (!t) return "desconhecido";
   if (detectUrgency(t)) return "urgencia";
-  if (/(falar|conversar) com (um |uma |o |a |alguem )?(atendente|humano|pessoa|recepcao|secretaria|alguem)|\batendente\b|\bhumano\b|pessoa de verdade/.test(t))
+  if (/(falar|conversar) com (um |uma |o |a |alguem )?(atendente|humano|pessoa|recepcao|secretaria|alguem|dentista|profissional)|\batendente\b|\bhumano\b|pessoa de verdade/.test(t))
     return "humano";
   if (/remarc|reagend|(mudar|trocar|alterar) (o |a |meu |minha )?(horario|consulta|data|dia)|adiar|outro (dia|horario) para (a |minha )?consulta/.test(t))
     return "remarcar";

@@ -20,6 +20,7 @@ import { getAvailableSlots } from "@/lib/booking.functions";
 import { WhatsAppTestMode } from "@/components/app/WhatsAppTestMode";
 import { MetaEmbeddedSignupButton } from "@/components/app/MetaEmbeddedSignupButton";
 import { ClinicAccount } from "@/components/app/ClinicAccount";
+import { OnCallSettings } from "@/components/app/OnCallSettings";
 import { clinicRegistrationOptions } from "@/lib/clinic-registration-query";
 import { getGoogleCalendarStatus, startGoogleCalendarConnection, disconnectGoogleCalendar } from "@/lib/google-calendar.functions";
 import { addDays, businessDate, formatDateLong, parseClock, WEEKDAYS } from "@/lib/time";
@@ -58,6 +59,7 @@ function SettingsPage() {
           <TabsTrigger value="servicos">Serviços</TabsTrigger>
           <TabsTrigger value="disponibilidade">Disponibilidade</TabsTrigger>
           <TabsTrigger value="integracoes">Integrações</TabsTrigger>
+          {!c.is_demo && <TabsTrigger value="plantao">Plantão</TabsTrigger>}
           {c.is_demo && <TabsTrigger value="demo">Dados de demonstração</TabsTrigger>}
         </TabsList>
         <TabsContent value="clinica"><ClinicForm clinic={c} /></TabsContent>
@@ -67,6 +69,7 @@ function SettingsPage() {
         <TabsContent value="servicos"><ServicesTab clinic={c} /></TabsContent>
         <TabsContent value="disponibilidade"><AvailabilityPreview clinic={c} /></TabsContent>
         <TabsContent value="integracoes"><Integrations clinicId={c.id} isDemo={c.is_demo} /></TabsContent>
+        {!c.is_demo && <TabsContent value="plantao"><OnCallSettings key={c.id} /></TabsContent>}
         {c.is_demo && <TabsContent value="demo"><DemoReset /></TabsContent>}
       </Tabs>
     </div>

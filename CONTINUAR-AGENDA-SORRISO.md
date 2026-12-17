@@ -4,23 +4,21 @@
 
 A Central de Atendimento está publicada. O próximo passo é validar a nova versão do painel com uma clínica de teste autenticada, incluindo a troca de conversa, a pausa e a retomada do agente.
 
-> **Atenção à versão do código.** Este commit publica a documentação. Na data deste registro, o pacote **Agenda-Sorriso-2026-12-17.zip** contém alterações que ainda não estão na branch principal. Se o código da Central estiver ausente, solicite o pacote ao titular antes de continuar. O ZIP, os backups e as credenciais não acompanham este arquivo.
+**A branch [main](https://github.com/correolucof-ctrl/agenda-sorriso/tree/main) contém o código atualizado em 17/12/2026.** A Central, os Workers, a migração 0013, a reversão e os testes estão no repositório. O ZIP é dispensável. Credenciais e backups permanecem privados.
 
 ## Como retomar em outra IA
 
-Compartilhe este guia e o pacote de código indicado acima. Leia [AGENTS.md](./AGENTS.md) e compare o projeto recebido com o repositório. Nunca envie dados de pacientes, backups, arquivos de ambiente privados, senhas ou códigos de acesso.
+Clone o repositório e leia [AGENTS.md](./AGENTS.md). Nunca envie dados de pacientes, backups, arquivos de ambiente privados, senhas ou códigos de acesso.
 
-**Use o ZIP de 17/12 como ponto de partida.** O repositório local tem alterações sem commit e arquivos novos. A base Git observada é `9af26150f5b5ca51030da5f5c3ea5ad914c80db8`. Clonar apenas a branch main pode deixar a Central, a migração e as últimas correções de fora. Compare antes de mesclar. O ZIP não inclui o histórico Git. O último pacote tem 243 arquivos e o manifesto `PACOTE-SHA256.txt`.
-
-SHA-256 do ZIP de referência
-
-```text
-3DF76E60777112298ACA566BF65266AB559417D0A15B3B8C1A8806D906AE492A
+```sh
+git clone https://github.com/correolucof-ctrl/agenda-sorriso.git
+cd agenda-sorriso
+git rev-parse HEAD
 ```
 
 ### Mensagem inicial sugerida para a próxima IA
 
-> Leia este guia e consulte AGENTS.md e STATUS-2026-12-17.md no pacote de código. Compare as versões e preserve o trabalho sem commit. Comece pela validação autenticada do painel em uma clínica de teste. Use dados sintéticos, registre os resultados e indique o que ainda depende do titular. Não reaplique a migração 0013. Não solicite segredos no chat. Peça autorização específica antes de envios externos, alterações em produção ou cobranças. Não trate as autorizações de sessões anteriores como permissões permanentes.
+> Leia este guia e AGENTS.md na branch main. Comece pela validação autenticada do painel em uma clínica de teste. Use dados sintéticos, registre os resultados e indique o que ainda depende do titular. Não reaplique a migração 0013. Não solicite segredos no chat. Peça autorização específica antes de envios externos, alterações em produção ou cobranças. Não trate as autorizações de sessões anteriores como permissões permanentes.
 
 <a id="historico"></a>
 
@@ -54,7 +52,7 @@ O teste comercial de 14 dias é separado da demonstração pública. Começa qua
 
 ### Publicação e reversão
 
-Em 17/12 foi verificada a publicação integral da aplicação. Antes de uma nova publicação, consulte a versão ativa e o histórico nos dois Workers. Os identificadores específicos estão no relatório privado do pacote. Se precisar reverter, escolha uma versão compatível com a ligação direta entre serviços e a correção de redirecionamento. Confira horários, variáveis e permissões sem exibir segredos. Preserve os dados do Supabase.
+Em 17/12 foi verificada a publicação integral da aplicação. Antes de uma nova publicação, consulte a versão ativa e o histórico nos dois Workers. Se precisar reverter, escolha uma versão compatível com a ligação direta entre serviços e a correção de redirecionamento. Confira horários, variáveis e permissões sem exibir segredos. Preserve os dados do Supabase.
 
 ## 3. Inventário do que existe
 
@@ -136,9 +134,9 @@ As duas mensagens chegaram à caixa de entrada. A clínica temporária foi remov
 
 ## 6. Referências e limites
 
-Leia no ZIP `AGENTS.md`, `CONTINUAR-AGENDA-SORRISO.md`, `STATUS-2026-12-17.md`, `PLANO-PRODUTO.md`, `GUIA-CENTRAL-ATENDIMENTO.md`, `GUIA-TESTE-GRATUITO.md` e `GUIA-LIBERACAO-COMERCIAL.md`. Os documentos antigos são históricos. Quando indicarem que a 0013, a substituição do SMTP ou o teste da fila estão pendentes, use as evidências posteriores deste documento e confira o ambiente atual.
+Leia no repositório `AGENTS.md`, `CONTINUAR-AGENDA-SORRISO.md`, `PLANO-PRODUTO.md`, `GUIA-CENTRAL-ATENDIMENTO.md`, `GUIA-TESTE-GRATUITO.md` e `GUIA-LIBERACAO-COMERCIAL.md`. Os documentos antigos são históricos. Quando indicarem que a 0013, a substituição do SMTP ou o teste da fila estão pendentes, use as evidências posteriores deste documento e confira o ambiente atual.
 
-O código de produção inclui alterações locais ainda sem commit. As sessões, integrações e autorizações anteriores não são transferidas para outra IA. A sequência de trabalho está abaixo.
+As sessões, integrações e autorizações anteriores não são transferidas para outra IA. A sequência de trabalho está abaixo.
 
 ---
 
@@ -160,14 +158,14 @@ Não refaça tarefas encerradas sem evidência de regressão. A migração 0013 
 
 ## 1. Preparar uma base reproduzível
 
-- [ ] Extrair o ZIP em pasta nova. Conferir o SHA-256 informado no início deste guia e o manifesto interno. Não sobrescrever o repositório original.
-- [ ] Comparar o conteúdo com o Git local e remoto. A base registrada é `9af26150f5b5ca51030da5f5c3ea5ad914c80db8`. Preservar alterações sem commit, inclusive arquivos novos em `src/`, `workers/jobs/`, `standalone/` e `scripts/`.
+- [ ] Clonar a branch main em uma pasta nova ou verificar o estado da cópia existente com `git status` antes de atualizar.
+- [ ] Registrar o commit de partida com `git rev-parse HEAD` e preservar qualquer trabalho local.
 - [ ] Criar uma branch de continuidade, revisar o diff e preparar commits por assunto. Excluir backups, arquivos de ambiente privados, builds, arquivos ZIP antigos, credenciais e evidências pessoais. Obter autorização antes de enviar ao repositório remoto.
 - [ ] Confirmar os projetos e configurações de homologação. Não apontar um ambiente de desenvolvimento para o banco de produção por conveniência.
 
 ### Verificação local
 
-Na raiz extraída, usar Node.js compatível com o projeto. A sessão anterior usou Node.js 24.22.0 em Windows. Em PowerShell, executar cada etapa e verificar o resultado antes da próxima.
+Na raiz do projeto, usar Node.js compatível com o projeto. A sessão anterior usou Node.js 24.22.0 em Windows. Em PowerShell, executar cada etapa e verificar o resultado antes da próxima.
 
 ```powershell
 npm.cmd ci
@@ -183,7 +181,7 @@ A verificação de produção exige que o build tenha sido feito com `VITE_SUPAB
 
 O teste SQL isolado usa `@electric-sql/pglite`. Instalar à parte ou informar em `PGLITE_MODULE` o caminho absoluto do módulo instalado. Executar `node scripts/test-clinical-sql.mjs`. O script cria uma base temporária e testa configuração, isolamento, fila, reenvio, escalonamento, confirmação e proteção contra reversão com dados. Ele não comprova o esquema remoto.
 
-**Conclusão da etapa:** uma cópia limpa consegue reproduzir as verificações, há identificação da versão utilizada e nenhum segredo foi incorporado ao código ou ao pacote.
+**Conclusão da etapa:** uma cópia limpa consegue reproduzir as verificações, há identificação da versão utilizada e nenhum segredo foi incorporado ao código ou ao histórico Git.
 
 <a id="painel"></a>
 
