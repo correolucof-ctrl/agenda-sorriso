@@ -1,0 +1,277 @@
+# Agenda Sorriso — guia de continuidade
+
+**Atualizado em 17/12/2026** · [Histórico](#historico) · [Pendências](#pendencias) · [Validação do painel](#painel) · [Publicação](#publicacao)
+
+A Central de Atendimento está publicada. O próximo passo é validar a nova versão do painel com uma clínica de teste autenticada, incluindo a troca de conversa, a pausa e a retomada do agente.
+
+> **Atenção à versão do código.** Este commit publica a documentação. Na data deste registro, o pacote **Agenda-Sorriso-2026-12-17.zip** contém alterações que ainda não estão na branch principal. Se o código da Central estiver ausente, solicite o pacote ao titular antes de continuar. O ZIP, os backups e as credenciais não acompanham este arquivo.
+
+## Como retomar em outra IA
+
+Compartilhe este guia e o pacote de código indicado acima. Leia [AGENTS.md](./AGENTS.md) e compare o projeto recebido com o repositório. Nunca envie dados de pacientes, backups, arquivos de ambiente privados, senhas ou códigos de acesso.
+
+**Use o ZIP de 17/12 como ponto de partida.** O repositório local tem alterações sem commit e arquivos novos. A base Git observada é `9af26150f5b5ca51030da5f5c3ea5ad914c80db8`. Clonar apenas a branch main pode deixar a Central, a migração e as últimas correções de fora. Compare antes de mesclar. O ZIP não inclui o histórico Git. O último pacote tem 243 arquivos e o manifesto `PACOTE-SHA256.txt`.
+
+SHA-256 do ZIP de referência
+
+```text
+3DF76E60777112298ACA566BF65266AB559417D0A15B3B8C1A8806D906AE492A
+```
+
+### Mensagem inicial sugerida para a próxima IA
+
+> Leia este guia e consulte AGENTS.md e STATUS-2026-12-17.md no pacote de código. Compare as versões e preserve o trabalho sem commit. Comece pela validação autenticada do painel em uma clínica de teste. Use dados sintéticos, registre os resultados e indique o que ainda depende do titular. Não reaplique a migração 0013. Não solicite segredos no chat. Peça autorização específica antes de envios externos, alterações em produção ou cobranças. Não trate as autorizações de sessões anteriores como permissões permanentes.
+
+<a id="historico"></a>
+
+## 1. Objetivo do produto
+
+O Agenda Sorriso é uma plataforma por assinatura para clínicas odontológicas. A clínica organiza agenda, equipe, serviços, pacientes e conversas. Um assistente consulta disponibilidade real, ajuda a agendar e encaminha situações que exigem atendimento humano. O objetivo comercial é permitir demonstração, cadastro, aprovação, teste gratuito e contratação com operação segura para várias clínicas.
+
+O produto começou no Lovable e passou a ter código independente. Não se deve presumir sincronização automática com o projeto original. A prioridade definida pelo titular foi avançar nas outras funcionalidades enquanto a Meta estiver pendente. **A Central está publicada. A liberação comercial completa ainda depende das verificações da seção de pendências.**
+
+| Perfil | Experiência e regras |
+| --- | --- |
+| Visitante | Acessa `/demonstracao` sem login. Dados simulados em memória, limite de uma hora e encerramento manual. |
+| Responsável pela clínica | Confirma o e-mail, cadastra a clínica e aguarda aprovação e acesso vigente. Uma nova clínica começa com agenda vazia. |
+| Equipe | Organiza horários e atendimentos, acompanha prioridades e assume ou devolve conversas ao agente. |
+| Administrador da plataforma | Aprova, suspende e gerencia planos e vigência sem funcionar como clínica. |
+| Pessoa atendida | Recebe atendimento pelo canal habilitado. O WhatsApp oficial depende de configuração por clínica e autorização do titular. |
+
+O teste comercial de 14 dias é separado da demonstração pública. Começa quando o administrador o libera, sem cartão ou cobrança automática. O fluxo prevê suspensão, reativação e prorrogação com saldo remanescente. Ao vencer, deve bloquear a agenda e manter cadastro e exportação disponíveis. A validação integral dessas regras ainda consta da lista de trabalho.
+
+## 2. Onde o sistema funciona
+
+| Componente | Referência |
+| --- | --- |
+| Site | https://agenda.winp.com.br |
+| Repositório | https://github.com/correolucof-ctrl/agenda-sorriso |
+| Aplicação | Cloudflare Worker `agenda-sorriso`, com React, TypeScript, TanStack Router/Start, Vite e Nitro |
+| Agendamento técnico | Cloudflare Worker `agenda-sorriso-jobs`, código em `workers/jobs/` |
+| Banco e identidade | Supabase, projeto Agenda Sorriso. PostgreSQL 17, Auth, RLS e funções SQL. |
+| E-mail | Brevo. A aplicação usa a API transacional para alertas. O Supabase Auth usa SMTP para mensagens de conta. |
+| Outros serviços | Meta WhatsApp, Google Calendar, Stripe e transcrição com OpenAI. A presença de código não comprova ativação. |
+
+### Publicação e reversão
+
+Em 17/12 foi verificada a publicação integral da aplicação. Antes de uma nova publicação, consulte a versão ativa e o histórico nos dois Workers. Os identificadores específicos estão no relatório privado do pacote. Se precisar reverter, escolha uma versão compatível com a ligação direta entre serviços e a correção de redirecionamento. Confira horários, variáveis e permissões sem exibir segredos. Preserve os dados do Supabase.
+
+## 3. Inventário do que existe
+
+| Área | Implementação existente e limites de validação |
+| --- | --- |
+| Agenda | Cadastro de profissionais, serviços, horários e regras, pacientes e consultas. Disponibilidade validada no servidor e proteção contra conflito no banco. Repetir testes concorrentes antes da venda. |
+| Atendimento | Simulador, histórico, estados do agente, intervenção humana e retomada. A lógica determinística funciona sem a reformulação opcional por modelo. Não inventar horários, preços ou orientações. |
+| Plantão | Configuração de dois contatos distintos, identificação do profissional, texto aprovado, níveis de prioridade, fila, confirmação e escalonamento. Declaração por clínica. |
+| Acesso | Cadastro, confirmação de e-mail, aprovação, administração, suspensão, teste de 14 dias e regras de acesso por clínica. Há testes parciais de isolamento. |
+| Comercial e privacidade | Catálogo, carteira de créditos, integração Stripe, rascunhos de termos, aceite, exportação e registro de pedidos de privacidade. Faltam homologação e decisões do titular. |
+| Integrações | Módulos de Google Agenda, WhatsApp por clínica, áudio e lembretes. Os ciclos técnicos foram publicados. A validação externa de cada serviço continua pendente. |
+
+### Mapa do código
+
+- `src/routes/_authenticated/` reúne painel, agenda, cadastro, configurações, pacientes, conversas, simulador, lembretes e administração.
+- `src/lib/agent-core.ts`, `src/server/agent.server.ts` e `src/server/booking.server.ts` controlam estados, atendimento e reservas.
+- `src/lib/clinical-triage.ts`, `src/lib/clinical-on-call.functions.ts` e `src/server/clinical-alerts.server.ts` tratam prioridade, configuração, alertas e e-mails.
+- `src/components/app/OnCallSettings.tsx`, `ClinicalAlertCenter.tsx` na mesma pasta e `src/routes/confirmar-alerta.tsx` formam a interface de plantão.
+- `src/server/` contém os módulos de WhatsApp, Meta, Google Agenda, lembretes, Stripe, exportação e IA. As rotas ficam em `src/routes/api/`.
+- `standalone/` contém os scripts numerados de 0001 a 0013 e as reversões correspondentes. `scripts/` reúne verificações SQL e do build. `src/test/` contém a suíte Vitest.
+
+## 4. Como o plantão funciona
+
+O titular informou que o cirurgião-dentista revisou e aprovou o protocolo. Cada clínica ainda precisa registrar seus contatos e a declaração do responsável. O sistema não verifica automaticamente a identidade profissional. A classificação é heurística e exige supervisão humana. Não há diagnóstico, prescrição ou acionamento automático de emergência.
+
+| Prioridade | Comportamento previsto |
+| --- | --- |
+| Normal | Fluxo regular do assistente. |
+| Moderada | Orientação geral aprovada quando disponível e notificação ao secundário. |
+| Urgente | Encaminhamento humano e contato principal. Secundário após cinco minutos sem confirmação. |
+| Emergência | Resposta fixa e contato principal. Secundário após dois minutos sem confirmação. |
+
+O prazo conta da criação do alerta. O próximo ciclo do cron pode acrescentar até aproximadamente um minuto em operação normal. O recebimento precisa ser confirmado explicitamente. A aceitação pelo Brevo ou a abertura da mensagem não substitui a confirmação.
+
+A fila exige conversa com canal WhatsApp e configuração de plantão. Conversas do simulador não devem disparar e-mails externos. O e-mail contém referências operacionais e links, sem texto clínico do paciente. A página `/confirmar-alerta` lê o código do fragmento da URL e o retira da barra de endereço. O banco exige notificação enviada e código dentro da validade de 24 horas. O código não dá acesso à conversa. Falhas podem gerar até cinco tentativas.
+
+| Frequência | Rota interna POST | Trabalho |
+| --- | --- | --- |
+| A cada minuto | `/api/internal/clinical/run` | Fila de plantão, novas tentativas e escalonamento |
+| A cada cinco minutos | `/api/internal/jobs/run` | Google Agenda e lembretes |
+
+O agendador usa a ligação de serviço `AGENDA` para o Worker principal e o segredo compartilhado `JOBS_CRON_SECRET`. A fila clínica foi retirada do ciclo de cinco minutos para evitar processamento duplicado. O agendador detecta falhas de entrega mesmo em respostas HTTP 200. O redirecionamento é manual para impedir o repasse de credenciais. As duas rotas recusaram POST sem autenticação com HTTP 401.
+
+## 5. Mudanças executadas e evidências
+
+### Banco de dados e backup em 16/12
+
+- Foi comparado o esquema remoto antes da migração. A credencial temporária da CLI foi revogada. O plano consultado não incluía backups agendados.
+- Um `pg_dump` anterior à 0013 foi criptografado com Windows DPAPI CurrentUser. O conteúdo recuperado coincidiu byte a byte com o original. O `pg_restore` leu o arquivo. Foram restauradas em memória as 35 tabelas públicas com conferência das contagens. O catálogo incluiu também 27 tabelas de autenticação e 10 de armazenamento.
+- A migração `standalone/0013_clinical_on_call.sql` foi ensaiada com reversão e depois confirmada em produção. Criou `clinic_on_call`, `clinical_alerts` e `clinical_notifications` com RLS e oito funções. Não reaplicar. A reversão SQL foi testada localmente e bloqueia a remoção se houver dados.
+- Funções criadas: `get_my_on_call`, `save_my_on_call`, `my_clinical_alerts`, `record_clinical_alert`, `claim_clinical_notifications`, `finish_clinical_notification`, `ack_clinical_alert` e `ack_clinical_notification`.
+
+O backup, o verificador de integridade e a ferramenta de recuperação ficam em armazenamento privado, separados do código. A recuperação depende do perfil Windows original. A cópia é anterior ao plantão e não cobre os arquivos físicos dos buckets, configurações externas, papéis globais nem toda a infraestrutura gerenciada. Não foi realizado um ensaio integral de recuperação de desastre.
+
+### E-mail, publicação e teste sintético
+
+1. O erro HTTP 401 do Brevo foi resolvido com uma chave API restrita ao escopo de e-mails transacionais. O teste sem entrega retornou 201. O teste direto posterior chegou às duas caixas de entrada.
+2. A página de confirmação que devolvia 404 foi publicada. O banco passou a responder à função de confirmação. Um código fictício retornou falso e a página exibiu link inválido. Uma falha do serviço tem mensagem distinta e permite nova tentativa.
+3. A Central e os dois horários foram publicados. Após corrigir o redirecionamento incompatível com o ambiente, o Cloudflare registrou execuções bem-sucedidas. A cópia de `BREVO_API_KEY` do agendador foi removida após a comprovação do envio. A chave continua no Worker principal com `CLINICAL_ALERT_SENDER_EMAIL`.
+4. Em 17/12 foi criada uma nova chave SMTP para o Supabase, com servidor `smtp-relay.brevo.com` na porta 587. A chave anterior foi desativada no Brevo. Foram recebidos e-mails de recuperação às 09h35 e às 09h38, este último após a desativação. Uma tentativa intermediária recebeu HTTP 429. Nenhuma senha de usuário foi alterada. Acompanhe a validade e a inatividade das credenciais no painel protegido.
+
+**Teste da fila em produção em 16/12, horário de Brasília**
+
+| Evento observado | Horário |
+| --- | --- |
+| Alerta sintético de emergência criado | 17h21min05s |
+| Primeiro envio registrado, uma tentativa | 17h21min33s |
+| Escalonamento registrado | 147 segundos após a criação |
+| Segundo envio registrado, uma tentativa | 17h23min33s |
+| Confirmação pelo secundário no navegador e no banco | 17h25min01s |
+
+As duas mensagens chegaram à caixa de entrada. A clínica temporária foi removida e seis contagens de controle voltaram a zero. O teste começou com a inserção do alerta e da primeira notificação na fila, usando conversa sintética marcada como WhatsApp. Não houve mensagem real da Meta, paciente real, classificação automática da entrada nem teste do disparo imediato pelo agente.
+
+### Painel e última verificação de 17/12
+
+- Rascunho limpo ao trocar de conversa, cache de alertas separado por clínica e edição bloqueada se o plantão falhar ao carregar. Foi incluída uma opção de tentar novamente.
+- **117 testes em 22 arquivos passaram**, além da verificação TypeScript, build e verificação da configuração pública do Supabase. Os cinco testes novos em `src/test/clinical-panel.test.tsx` usam serviços simulados.
+- O formulário autenticado foi visto antes da atualização. Após a publicação, Configurações e Conversas responderam 200 e os arquivos JavaScript coincidiram com o build local. O cron de um minuto teve sucesso. A validação interativa autenticada da versão nova continua pendente.
+
+## 6. Referências e limites
+
+Leia no ZIP `AGENTS.md`, `CONTINUAR-AGENDA-SORRISO.md`, `STATUS-2026-12-17.md`, `PLANO-PRODUTO.md`, `GUIA-CENTRAL-ATENDIMENTO.md`, `GUIA-TESTE-GRATUITO.md` e `GUIA-LIBERACAO-COMERCIAL.md`. Os documentos antigos são históricos. Quando indicarem que a 0013, a substituição do SMTP ou o teste da fila estão pendentes, use as evidências posteriores deste documento e confira o ambiente atual.
+
+O código de produção inclui alterações locais ainda sem commit. As sessões, integrações e autorizações anteriores não são transferidas para outra IA. A sequência de trabalho está abaixo.
+
+---
+
+<a id="pendencias"></a>
+
+## Pendências e critérios de conclusão
+
+**Primeiro resultado a entregar:** demonstrar que uma clínica de teste autenticada consegue configurar o plantão, assumir e devolver uma conversa sem misturar rascunhos ou alertas. Confira as versões dos dois Workers no painel de hospedagem antes de qualquer alteração.
+
+Não refaça tarefas encerradas sem evidência de regressão. A migração 0013 já foi aplicada. A entrega da fila foi comprovada em duas caixas e a confirmação do secundário foi gravada. A cópia da chave API do agendador já foi retirada. A chave SMTP anterior já foi desativada e a substituta entregou e-mail. O titular já informou que o protocolo foi revisado. Cada clínica continua responsável por declarar sua própria configuração.
+
+**Limites de operação**
+
+- Use homologação isolada com contas e registros fictícios. A demonstração pública em memória não substitui uma clínica autenticada. A clínica temporária do teste anterior foi excluída.
+- Confirme com o titular o ambiente, as contas e as caixas autorizadas para novos testes reais. Não use pacientes, números reais ou dados de outras clínicas. Não assuma o atendimento de uma conversa real para testar.
+- O titular quer avançar nas outras frentes enquanto aguarda a Meta. Não ative envio real de WhatsApp, cobranças reais ou recursos que gerem custos sem autorização específica. Não reutilize autorizações de publicação anteriores.
+- Não envie credenciais ou dados clínicos a uma IA. Não inclua em Git, logs ou relatórios chaves, tokens, links de recuperação ou confirmação, mensagens, endereços dos destinatários ou dados de pacientes. Faça o login nos painéis oficiais.
+- Caso falte acesso externo, registre o bloqueio e continue com testes locais e itens independentes. Não declare um recurso concluído só porque o build passou ou porque uma variável está presente.
+
+## 1. Preparar uma base reproduzível
+
+- [ ] Extrair o ZIP em pasta nova. Conferir o SHA-256 informado no início deste guia e o manifesto interno. Não sobrescrever o repositório original.
+- [ ] Comparar o conteúdo com o Git local e remoto. A base registrada é `9af26150f5b5ca51030da5f5c3ea5ad914c80db8`. Preservar alterações sem commit, inclusive arquivos novos em `src/`, `workers/jobs/`, `standalone/` e `scripts/`.
+- [ ] Criar uma branch de continuidade, revisar o diff e preparar commits por assunto. Excluir backups, arquivos de ambiente privados, builds, arquivos ZIP antigos, credenciais e evidências pessoais. Obter autorização antes de enviar ao repositório remoto.
+- [ ] Confirmar os projetos e configurações de homologação. Não apontar um ambiente de desenvolvimento para o banco de produção por conveniência.
+
+### Verificação local
+
+Na raiz extraída, usar Node.js compatível com o projeto. A sessão anterior usou Node.js 24.22.0 em Windows. Em PowerShell, executar cada etapa e verificar o resultado antes da próxima.
+
+```powershell
+npm.cmd ci
+npm.cmd test -- --maxWorkers=2
+npx.cmd tsc --noEmit
+npm.cmd run build
+npm.cmd run verify:production-build
+```
+
+Para desenvolvimento, usar `npm.cmd run dev`. Em computadores com pouca memória, repetir a suíte com `--maxWorkers=1`. A referência mais recente é de **117 testes em 22 arquivos**. O build pode mostrar avisos de depreciação de `inputValidator`. Tratar em alteração separada com regressão.
+
+A verificação de produção exige que o build tenha sido feito com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` do projeto certo. O verificador atual exige a referência de produção. Em homologação, validar separadamente a referência do ambiente. Não remover a proteção para obter um resultado verde. Segredos de servidor nunca vão em `VITE_*`.
+
+O teste SQL isolado usa `@electric-sql/pglite`. Instalar à parte ou informar em `PGLITE_MODULE` o caminho absoluto do módulo instalado. Executar `node scripts/test-clinical-sql.mjs`. O script cria uma base temporária e testa configuração, isolamento, fila, reenvio, escalonamento, confirmação e proteção contra reversão com dados. Ele não comprova o esquema remoto.
+
+**Conclusão da etapa:** uma cópia limpa consegue reproduzir as verificações, há identificação da versão utilizada e nenhum segredo foi incorporado ao código ou ao pacote.
+
+<a id="painel"></a>
+
+## 2. Validar o painel autenticado e a intervenção humana
+
+Usar uma clínica aprovada de homologação e ao menos duas conversas sintéticas. Preferir um servidor de e-mail de teste enquanto não houver autorização para entrega externa.
+
+| Cenário | Executar e observar |
+| --- | --- |
+| Plantão | Abrir Configurações → Plantão. Verificar carregamento, estado de notificações e dados da própria clínica. Simular falha de leitura. A edição deve ficar bloqueada até uma nova tentativa bem-sucedida. |
+| Aprovação | Testar contatos repetidos, telefone inválido, texto fora do padrão e ausência de aprovação. Nenhum deve salvar. Com dados de teste válidos, salvar, recarregar e conferir persistência. Não registrar aprovação fictícia em nome de profissional real. |
+| Assumir | Em uma conversa simulada, escolher “Assumir atendimento”. Verificar estado humano e registro de sistema. Enviar nova entrada de teste e conferir que o agente não disputa a resposta. Verificar também se a sinalização de urgência continua funcionando. |
+| Trocar de conversa | Digitar um rascunho em A e abrir B. Não deve aparecer texto de A em B. Repetir após mudança de clínica e novo login. |
+| Retomar | Escolher “Devolver ao agente”. Validar estado do bot, remoção do contexto anterior e comportamento da próxima mensagem, sem duplicação. Testar também encerramento e falha de gravação. |
+| Alertas | Conferir ordenação por prioridade, conversa associada, estado de entrega e confirmação. Testar por link e por painel. Recarregar e confirmar persistência. |
+| Celular e computador | Verificar lista, detalhes, botão voltar, formulário e mensagens de erro. Não salvar mudanças em uma clínica real. |
+
+**Limite funcional a decidir:** no canal WhatsApp o campo da equipe está identificado como anotação interna. Se o produto precisar que o atendente responda ao paciente pelo painel, projetar envio oficial com controle de acesso, histórico e confirmação de entrega. Não apresentar uma anotação interna como mensagem enviada.
+
+**Conclusão da etapa:** registrar resultados observados com usuário autenticado e dados sintéticos. Os testes simulados em `src/test/clinical-panel.test.tsx` são a base de regressão.
+
+## 3. Acesso, cadastro e isolamento de clínicas
+
+- [ ] Testar cadastro novo pelo site, entrega de confirmação, retorno pelo domínio correto e bloqueio antes da confirmação e da aprovação. A entrega de recuperação comprovada em 17/12 não testa o cadastro.
+- [ ] Completar a recuperação de senha apenas em conta descartável autorizada. Testar link válido, expirado, reutilizado, nova senha e login. Conferir que o formulário não aceita uma sessão comum em vez da sessão de recuperação. Respeitar limites de envio após HTTP 429.
+- [ ] Criar duas clínicas fictícias aprovadas A e B em homologação. Cada uma começa vazia e deve receber um paciente, consulta, conversa e mensagem sintéticos. Ter também administrador e identidade sem vínculo.
+- [ ] Executar `scripts/verify-clinic-isolation.sql` com psql exclusivamente em homologação. Preencher `owner_a`, `owner_b`, `clinic_a`, `clinic_b` e `admin_id` com identificadores de teste. Ler o script antes de executar. A evidência deve indicar somente sucesso, falha e contagens.
+- [ ] Testar leitura e tentativas de gravação cruzadas pelos caminhos normais do app e suas funções autorizadas. Cobrir plantão, alertas, exportações, cache após logout e troca de conta. Verificar que o administrador não funciona como clínica.
+- [ ] Validar o teste gratuito de 14 dias, expiração, suspensão, reativação, prorrogação sem recarga indevida e impedimento de segundo teste quando já há histórico comercial. Bloquear agenda e automações indevidas no servidor, preservando as funções de cadastro e exportação previstas.
+
+**Conclusão da etapa:** A e B só veem e alteram os próprios dados. A suspensão é efetiva mesmo com sessão aberta. A exportação contém apenas a clínica correta. O prazo do teste é controlado pelo servidor.
+
+## 4. Agenda, agente e alertas
+
+- [ ] Testar dois pedidos simultâneos para o mesmo profissional e horário. Apenas um deve ser confirmado. Repetir com remarcação, cancelamento, fuso, antecedência, limites de agenda, duração, bloqueios e regras de cada profissional.
+- [ ] Testar o agente com horários indisponíveis, informações inexistentes, pedido de atendimento humano e mensagens ambíguas. Verificar que confirma operações somente após sucesso no servidor. Avaliar custo e privacidade antes de habilitar reformulação opcional por IA.
+- [ ] Reproduzir em homologação o percurso que faltou no teste anterior. Entrada controlada → validação de canal e clínica → classificação → gravação da mensagem → `record_clinical_alert` → despacho imediato → fila → e-mail → confirmação.
+- [ ] Cobrir prioridade moderada diretamente no secundário, urgente no principal com cinco minutos e emergência com dois minutos. Em cada caso aplicável, testar confirmação antes do prazo, ausência de confirmação e confirmação tardia. Não esperar pontualidade de segundo em um cron de um minuto.
+- [ ] Verificar que ausência de configuração ou conversa simulada não gera envio real. Confirmar comportamento de clínica suspensa e de troca de configuração com alertas já pendentes. Tratar qualquer envio a destinatário incorreto como impeditivo para liberação.
+- [ ] Simular falha de rede, retorno 302, 401, 403, 429 e erro temporário do provedor. Conferir tentativas, recuperação após falha, limite de cinco tentativas e aviso à equipe. Simular envio aceito seguido de falha ao gravar o resultado e verificar risco de duplicidade.
+- [ ] Conferir que a confirmação por link expirado ou inválido não altera o banco e que a confirmação válida interrompe novas tentativas. Verificar se os links permanecem íntegros e se logs e rastreamento não expõem os códigos.
+
+**Conclusão da etapa:** evidência de cada percurso, especialmente do disparo imediato e da interrupção do escalonamento. Nenhuma mensagem real a pacientes. O assistente nunca substitui a avaliação odontológica nem aciona serviços de emergência automaticamente.
+
+## 5. Integrações que podem avançar independentemente da Meta
+
+### Google Agenda
+
+- [ ] Confirmar o estado da verificação OAuth no Google Cloud e o escopo `calendar.events`. Enquanto estiver em teste, usar somente contas autorizadas. Conferir o retorno `/api/public/google-calendar/callback`.
+- [ ] Validar em duas clínicas a escolha do calendário, criação, remarcação, cancelamento, renovação de token, revogação e reconexão. Verificar repetição de eventos, falhas de rede e ausência de títulos com identificação do paciente ou conteúdo clínico.
+- [ ] Guardar tokens e chave de criptografia somente no servidor. Conferir o processamento do ciclo de cinco minutos com eventos sintéticos reais de calendário. Um cron com fila vazia não valida sincronização.
+
+### Contratação, créditos e Stripe
+
+- [ ] Titular e profissionais responsáveis devem definir catálogo, preços, periodicidade em reais, franquias, pacotes, suporte, cancelamento, reembolso e retenção. Revisar `TERMOS-CONTRATACAO-RASCUNHO.md` e `ANEXO-TRATAMENTO-DADOS-RASCUNHO.md`. Ativar somente a versão aprovada e testar o registro de aceite.
+- [ ] Revalidar os bindings. No último levantamento não foi comprovada a presença de `STRIPE_SECRET_KEY` nem de termos ativos. IDs de preços e segredo de webhook isolados são insuficientes.
+- [ ] Usar exclusivamente ambiente de teste e `STRIPE_LIVE_ENABLED=false`. Conferir planos Essencial, Crescimento, Profissional e pacotes do catálogo. Validar assinatura do evento em `/api/public/stripe/webhook`.
+- [ ] Simular compra, renovação, falha, cancelamento, evento repetido e fora de ordem. Conferir plano, vigência, saldo, consumo e bloqueios no banco. Um evento repetido não pode duplicar crédito ou assinatura.
+- [ ] Conferir que a página pública descreve apenas recursos disponíveis, informa limites e diferencia a demonstração do teste de 14 dias. A oferta comercial definitiva depende da homologação e decisão do titular.
+
+**Conclusão da etapa:** OAuth e cobrança de teste funcionam em cenários positivos e negativos, com dados separados por clínica e sem cobrança real.
+
+## 6. Meta, áudio e lembretes
+
+- [ ] Confirmar aprovação e configuração do aplicativo Meta, número oficial de teste, cadastro por clínica, assinatura do webhook e permissões. Conferir as variáveis de `.env.example`, a criptografia dos tokens e a rota `/api/public/whatsapp/webhook`.
+- [ ] Validar em homologação entradas assinadas, rejeição de assinatura inválida, identificação por número, clínica inativa, eventos duplicados, mídia e falhas. O mesmo evento só pode produzir uma ação.
+- [ ] Para áudio, usar gravações sintéticas autorizadas. Testar transcrição, arquivo inválido, limite de tamanho, falha do provedor, créditos e encaminhamento humano. Não registrar áudio ou transcrição de pacientes em relatórios.
+- [ ] Para lembretes, conferir janela de atendimento, modelo aprovado quando necessário, consulta alterada ou cancelada, fuso, suspensão, concorrência e repetição do job. Testar com envio simulado antes de qualquer destinatário externo.
+- [ ] Manter `META_WHATSAPP_SEND_ENABLED` desativado até autorização. Verificar separadamente `META_MULTI_CLINIC_ENABLED` e os pré-requisitos do ambiente. Só testar envio externo com escopo, número e destinatário autorizados pelo titular.
+
+**Conclusão da etapa:** entrada e resposta oficiais, áudio, lembretes e encaminhamento validados com escopo autorizado. Sem essa evidência, manter a integração identificada como pendente.
+
+## 7. Continuidade, segurança e operação
+
+- [ ] Preparar backup atualizado após a migração 0013. Definir frequência, retenção, destino cifrado e responsáveis. A cópia de 16/12 depende do perfil Windows original. Planejar uma segunda estratégia de recuperação, testar restauração isolada e cobrir separadamente arquivos de Storage e configurações externas.
+- [ ] Monitorar os dois Workers, jobs sem execução, falhas consecutivas, alertas sem confirmação, e-mails rejeitados e filas acumuladas. Configurar avisos operacionais sem conteúdo clínico. Definir responsáveis e procedimento para incidentes.
+- [ ] Revisar o inventário de segredos nos painéis. O Worker principal usa a chave API transacional. O Supabase Auth usa SMTP. O agendador não precisa de chave Brevo. Programar revisão antes dos vencimentos indicados nos painéis e considerar a expiração SMTP por inatividade.
+- [ ] Revisar com o titular a política de privacidade, o fluxo de acesso, exportação e solicitações de exclusão. A fila registra pedidos. A execução da exclusão exige um procedimento controlado, com avaliação das obrigações de conservação.
+- [ ] Atualizar os documentos de continuidade, versionar o código revisado e guardar o histórico de versões de produção e reversão. Manter o backup e informações de contas fora dos arquivos destinados a outras IAs.
+
+<a id="publicacao"></a>
+
+## 8. Como publicar e encerrar a entrega
+
+1. Verificar o diff, as migrações remotas e os testes. Registrar a versão ativa dos dois Workers e confirmar o plano de reversão. Se houver alteração de banco, criar e validar nova cópia antes de executar SQL.
+2. Conferir o build e o nome de destino explicitamente. A configuração gerada em `.output/server/wrangler.json` pode sugerir outro nome. O destino é `agenda-sorriso`. Preservar as variáveis existentes, comparar bindings e verificar o domínio. O agendador usa `workers/jobs/wrangler.jsonc`.
+3. Publicar somente o escopo autorizado. Validar primeiro a aplicação e as rotas internas protegidas. Se houver mudanças no agendador, conferir a ligação `AGENDA`, o segredo compartilhado e os ciclos de um e cinco minutos. Observar execuções reais.
+4. Fazer verificação no navegador em computador e celular. Cobrir página pública, demonstração, login, painel autenticado, conversas, alertas e funcionalidades alteradas. Em caso de regressão, reverter o código compatível e preservar os dados. A reversão da 0013 exige tabelas vazias.
+5. Entregar registro de testes com data, ambiente, versão, cenário, resultado esperado, resultado observado e pendências. Diferenciar simulação, homologação e produção. Não incluir identificadores de usuários ou segredos.
+
+**Critério de liberação comercial:** cadastro e recuperação, aprovação, isolamento, suspensão, agenda, plantão, cobrança, WhatsApp, áudio, lembretes, calendário, privacidade e recuperação operacional devem ter resultados documentados para o escopo oferecido. O titular decide a ativação comercial. Se uma integração continuar pendente, explicitar a limitação e manter o recurso correspondente desativado.
