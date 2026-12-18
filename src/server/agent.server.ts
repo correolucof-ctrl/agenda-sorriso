@@ -760,10 +760,16 @@ export async function processPatientMessage(
   }
 
   if (conv.status === "pending_human" || conv.status === "human") {
+    const isUrgent = conv.is_urgent || priority === "urgent" || priority === "emergency";
     if (priority === "emergency") {
       const safety = await sb.from("messages").insert({ clinic_id: conv.clinic_id, conversation_id: conv.id,
         sender: "agent", content: TRIAGE_SAFETY_REPLY.emergency });
       if (safety.error) throw new Error(safety.error.message);
+      await sb.from("conversations").update({
+        is_urgent: true,
+        last_message_preview: TRIAGE_SAFETY_REPLY.emergency.slice(0, 140),
+        last_message_at: now,
+      }).eq("id", conv.id);
       return { intent, intentLabel: INTENT_LABELS[intent], status: conv.status, step: "handoff", lastAction: "Aviso de segurança", action: null, aiUsed: false, lastBooked: null,
         replies: [{ content: TRIAGE_SAFETY_REPLY.emergency, options: [] }] };
     }
@@ -773,7 +779,7 @@ export async function processPatientMessage(
       sender: "system",
       content: "Mensagem recebida. A conversa está com a equipe; o agente automático não responde até ser devolvida a ele.",
     });
-    await sb.from("conversations").update({ last_message_preview: input.text.slice(0, 140), last_message_at: now }).eq("id", conv.id);
+    await sb.from("conversations").update({ is_urgent: isUrgent, last_message_preview: input.text.slice(0, 140), last_message_at: now }).eq("id", conv.id);
     return { intent, intentLabel: INTENT_LABELS[intent], status: conv.status, step: "handoff", lastAction: "Aguardando equipe", action: null, aiUsed: false, lastBooked: null, replies: [] };
   }
 

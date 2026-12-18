@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_LIFETIME_MS, demoExpired, demoSlots, newClinicDemo, newDemoConversation, sendDemoMessage, validateDemoConfig } from "@/lib/clinic-demo";
+import { DEFAULT_DEMO_CLINIC_NAME, DEMO_LIFETIME_MS, demoExpired, demoSlots, newClinicDemo, newDemoConversation, sendDemoMessage, validateDemoConfig } from "@/lib/clinic-demo";
 
 const now = new Date("2026-12-14T12:00:00Z"); // Monday, 09:00 in São Paulo
 
 describe("Demonstração configurável da clínica", () => {
+  it("inicia com o nome escolhido ou com o padrão Clínica Sorriso", () => {
+    expect(newClinicDemo(now.getTime()).config.name).toBe(DEFAULT_DEMO_CLINIC_NAME);
+    expect(newClinicDemo(now.getTime(), "  ").config.name).toBe(DEFAULT_DEMO_CLINIC_NAME);
+    expect(newClinicDemo(now.getTime(), "Odonto Exemplo").config.name).toBe("Odonto Exemplo");
+  });
+
   it("expira exatamente após uma hora", () => {
     const demo = newClinicDemo(now.getTime());
     expect(demoExpired(demo, now.getTime() + DEMO_LIFETIME_MS - 1)).toBe(false);

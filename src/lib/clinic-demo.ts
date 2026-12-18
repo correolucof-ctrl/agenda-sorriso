@@ -27,9 +27,13 @@ export function newDemoConversation(patient: string): DemoConversation {
     choices: [], selected: null, appointmentId: null };
 }
 
-export function newClinicDemo(now = Date.now()): ClinicDemo {
+export const DEFAULT_DEMO_CLINIC_NAME = "Clínica Sorriso";
+
+export function newClinicDemo(now = Date.now(), clinicName?: string): ClinicDemo {
+  const cleaned = clinicName?.trim().slice(0, 120) ?? "";
+  const name = cleaned.length >= 3 ? cleaned : DEFAULT_DEMO_CLINIC_NAME;
   return { startedAt: now, config: {
-    name: "Clínica de demonstração", phone: "", address: "", blocks: [],
+    name, phone: "", address: "", blocks: [],
     hours: Array.from({ length: 7 }, (_, weekday) => ({ weekday, is_open: weekday >= 1 && weekday <= 5,
       open_time: "08:00", close_time: "17:00", break_start: "12:00", break_end: "13:00" })),
     professionals: [{ id: demoId(), name: "Dra. de exemplo" }],

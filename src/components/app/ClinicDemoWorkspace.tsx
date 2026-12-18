@@ -6,26 +6,36 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DemoClinicSettings } from "@/components/app/DemoClinicSettings";
-import { DEMO_LIFETIME_MS, DEMO_TIMEZONE, demoExpired, demoSlots, newClinicDemo, newDemoConversation, sendDemoMessage, type ClinicDemo } from "@/lib/clinic-demo";
+import { DEFAULT_DEMO_CLINIC_NAME, DEMO_LIFETIME_MS, DEMO_TIMEZONE, demoExpired, demoSlots, newClinicDemo, newDemoConversation, sendDemoMessage, type ClinicDemo } from "@/lib/clinic-demo";
 import { formatSlotLabel } from "@/lib/time";
 
 export function ClinicDemoWorkspace() {
   const [demo, setDemo] = useState<ClinicDemo | null>(null);
   const [started, setStarted] = useState(false);
-  const [tab, setTab] = useState("config");
+  const [clinicName, setClinicName] = useState("");
+  const [startError, setStartError] = useState("");
+  const [tab, setTab] = useState("resumo");
   const [conversationId, setConversationId] = useState("");
   const [patientName, setPatientName] = useState("");
   const [message, setMessage] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [now, setNow] = useState(Date.now);
 
-  function start() {
-    const fresh = newClinicDemo();
-    setDemo(fresh); setConversationId(fresh.conversations[0]!.id); setTab("config");
-    setServiceId(fresh.config.services[0]!.id); setMessage(""); setPatientName(""); setNow(Date.now()); setStarted(true);
+  function start(chosenName?: string) {
+    const trimmed = (chosenName ?? clinicName).trim();
+    if (trimmed.length > 0 && trimmed.length < 3) {
+      setStartError("Informe pelo menos 3 caracteres para o nome da clínica.");
+      return;
+    }
+    const fresh = newClinicDemo(Date.now(), trimmed || DEFAULT_DEMO_CLINIC_NAME);
+    setDemo(fresh); setConversationId(fresh.conversations[0]!.id); setTab("resumo");
+    setServiceId(fresh.config.services[0]!.id); setMessage(""); setPatientName(""); setStartError(""); setNow(Date.now()); setStarted(true);
   }
-  function end() { setDemo(null); setConversationId(""); setMessage(""); setPatientName(""); setServiceId(""); }
-  useEffect(() => { start(); }, []);
+  function startFromForm(event: FormEvent) {
+    event.preventDefault();
+    start(clinicName);
+  }
+  function end() { setDemo(null); setConversationId(""); setMessage(""); setPatientName(""); setServiceId(""); setClinicName(""); setStartError(""); }
   useEffect(() => {
     if (!demo) return;
     const expires = demo.startedAt + DEMO_LIFETIME_MS;
@@ -63,10 +73,35 @@ export function ClinicDemoWorkspace() {
     update((current) => ({ ...current, conversations: [...current.conversations, next] }));
     setConversationId(next.id); setPatientName(""); setTab("atendimento");
   }
-  if (!demo) return <main className="mx-auto max-w-xl px-5 py-20 text-center">
-    <h1 className="text-3xl font-bold">{started ? "Demonstração encerrada" : "Preparando demonstração"}</h1>
-    {started && <><p className="mt-3 text-muted-foreground">Os dados temporários foram apagados desta página. Você pode iniciar uma nova sessão.</p>
-      <div className="mt-6 flex flex-wrap justify-center gap-3"><Button onClick={start}><RotateCcw /> Nova demonstração</Button><Button asChild variant="outline"><Link to="/planos">Conhecer planos</Link></Button></div></>}
+  if (!demo) return <main className="mx-auto max-w-xl px-5 py-16">
+    <section className="rounded-2xl border bg-card p-6 text-center shadow-card sm:p-8">
+      <p className="text-sm font-semibold text-primary">Demonstração interativa</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-tight">{started ? "Demonstração encerrada" : "Teste com o nome da sua clínica"}</h1>
+      <p className="mt-3 text-sm text-muted-foreground">
+        {started
+          ? "Os dados temporários foram apagados desta página. Escolha um nome para iniciar uma nova demonstração."
+          : "Informe o nome da clínica que deseja simular (ou deixe em branco para usar Clínica Sorriso). Nenhum dado é gravado no banco e tudo é apagado ao encerrar, sair ou após 1 hora."}
+      </p>
+      <form onSubmit={startFromForm} className="mt-6 space-y-4 text-left">
+        <div className="space-y-1.5">
+          <Label htmlFor="demo-start-name">Nome da clínica</Label>
+          <Input
+            id="demo-start-name"
+            value={clinicName}
+            maxLength={120}
+            autoComplete="off"
+            placeholder={`Ex.: ${DEFAULT_DEMO_CLINIC_NAME}`}
+            onChange={(e) => { setClinicName(e.target.value); if (startError) setStartError(""); }}
+            aria-invalid={!!startError}
+          />
+          {startError ? <p className="text-sm text-destructive">{startError}</p> : null}
+        </div>
+        <div className="flex flex-wrap justify-center gap-3 pt-1">
+          <Button type="submit">{started ? <><RotateCcw aria-hidden /> Nova demonstração</> : "Abrir demonstração"}</Button>
+          <Button asChild variant="outline"><Link to="/planos">Conhecer planos</Link></Button>
+        </div>
+      </form>
+    </section>
   </main>;
 
   return <main className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-8">
@@ -110,7 +145,7 @@ export function ClinicDemoWorkspace() {
           <Label htmlFor="conversation" className="mt-3 block">Paciente da conversa</Label><select id="conversation" className="mt-1 h-10 w-full rounded-md border bg-background px-3" value={conversationId} onChange={(e) => { setConversationId(e.target.value); setMessage(""); }}>{demo.conversations.map((c) => <option key={c.id} value={c.id}>{c.patient}</option>)}</select>
           <div role="log" aria-live="polite" className="mt-4 min-h-56 max-h-[28rem] space-y-3 overflow-y-auto rounded-xl bg-chat p-3">
             <p className="text-sm text-muted-foreground">Escreva como paciente. Exemplo “Quero agendar uma limpeza à tarde”.</p>
-            {conversation?.messages.map((m, index) => <div key={index} className={m.from === "patient" ? "ml-auto w-fit max-w-[90%] whitespace-pre-line rounded-2xl bg-bubble-out px-4 py-2 text-sm text-bubble-out-foreground" : "w-fit max-w-[90%] whitespace-pre-line rounded-2xl bg-bubble-in px-4 py-2 text-sm"}><span className="mb-1 block text-xs font-semibold">{m.from === "patient" ? "Paciente" : "Agenda Sorriso"}</span>{m.text}</div>)}
+            {conversation?.messages.map((m, index) => <div key={index} className={m.from === "patient" ? "ml-auto w-fit max-w-[90%] whitespace-pre-line rounded-2xl bg-bubble-out px-4 py-2 text-sm text-bubble-out-foreground" : "w-fit max-w-[90%] whitespace-pre-line rounded-2xl bg-bubble-in px-4 py-2 text-sm"}><span className="mb-1 block text-xs font-semibold">{m.from === "patient" ? "Paciente" : demo.config.name}</span>{m.text}</div>)}
           </div>
           <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); send(message); }}><Input aria-label="Mensagem do paciente" value={message} maxLength={500} onChange={(e) => setMessage(e.target.value)} placeholder="Digite uma mensagem" /><Button type="submit" disabled={!message.trim()} >Enviar</Button></form>
           {(conversation?.stage === "confirm" || conversation?.stage === "cancel") && <div className="mt-3 flex gap-2"><Button size="sm" onClick={() => send("Sim")}>Sim</Button><Button size="sm" variant="outline" onClick={() => send("Não")}>Não</Button></div>}

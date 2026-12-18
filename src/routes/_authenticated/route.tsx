@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
@@ -26,12 +27,15 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthenticatedLayout() {
   const { user, portal } = Route.useRouteContext();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   if (portal && (portal.isAdmin || portal.status !== "active")) {
     return (
       <div className="min-h-screen bg-background">
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-5">
           <Link to="/"><Logo /></Link>
           <Button variant="outline" onClick={async () => {
+            await queryClient.cancelQueries();
+            queryClient.clear();
             await supabase.auth.signOut();
             await navigate({ to: "/auth", replace: true });
           }}>Sair</Button>
