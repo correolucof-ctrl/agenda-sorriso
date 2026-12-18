@@ -1,4 +1,4 @@
-import { classifyIntent, detectFaqTopic, isNo, isYes, matchProfessional, matchService, parseChoice, parseDatePreference, parsePeriod, URGENCY_REPLY } from "./agent-core";
+import { classifyIntent, CLINICAL_REPLY, detectFaqTopic, isNo, isYes, matchProfessional, matchService, parseChoice, parseDatePreference, parsePeriod, URGENCY_REPLY } from "./agent-core";
 import { generateSlots, type BusyInterval, type HoursRow, type Slot } from "./scheduling";
 import { businessDate, formatSlotLabel, localMinutes, zonedToUtc, parseClock, WEEKDAYS } from "./time";
 
@@ -101,12 +101,15 @@ export function sendDemoMessage(demo: ClinicDemo, conversationId: string, input:
       { stage: "slot", serviceId, choices: slots, selected: null });
   };
   const intent = classifyIntent(text);
+  const faq = intent === "duvida" ? detectFaqTopic(text) : null;
   const service = matchService(text, demo.config.services);
   if (intent === "urgencia") reply(URGENCY_REPLY, { stage: "idle", selected: null });
   else if (intent === "humano") reply("Seu pedido foi encaminhado à equipe nesta simulação.", { stage: "idle" });
-  else if (intent === "duvida" && detectFaqTopic(text) === "endereco") reply(demo.config.address ? `O endereço informado é ${demo.config.address}.` : "A clínica ainda não informou o endereço nesta demonstração.");
-  else if (intent === "duvida" && detectFaqTopic(text) === "horario_funcionamento") reply(demo.config.hours.filter((h) => h.is_open).map((h) => `${WEEKDAYS[h.weekday]}: ${h.open_time} às ${h.close_time}${h.break_start && h.break_end ? `, intervalo ${h.break_start} às ${h.break_end}` : ""}`).join("\n"));
-  else if (intent === "duvida" && detectFaqTopic(text) === "servicos") reply(`Serviços da clínica: ${demo.config.services.map((s) => `${s.name} (${s.duration} min)`).join(", ")}.`);
+  else if (faq === "clinica") reply(CLINICAL_REPLY, { stage: "idle" });
+  else if (faq === "endereco") reply(demo.config.address ? `O endereço informado é ${demo.config.address}.` : "A clínica ainda não informou o endereço nesta demonstração.");
+  else if (faq === "horario_funcionamento") reply(demo.config.hours.filter((h) => h.is_open).map((h) => `${WEEKDAYS[h.weekday]}: ${h.open_time} às ${h.close_time}${h.break_start && h.break_end ? `, intervalo ${h.break_start} às ${h.break_end}` : ""}`).join("\n"));
+  else if (faq === "servicos") reply(`Serviços da clínica: ${demo.config.services.map((s) => `${s.name} (${s.duration} min)`).join(", ")}.`);
+  else if (faq === "preco" || faq === "convenio" || faq === "pagamento") reply("Valores, convênios e formas de pagamento são informados diretamente pela equipe da clínica.");
   else if (intent === "cancelar") {
     if (active) reply("Confirma o cancelamento da consulta?", { stage: "cancel" });
     else reply("Não há consulta confirmada nesta conversa para cancelar.", { stage: "idle" });
@@ -144,10 +147,16 @@ export function sendDemoMessage(demo: ClinicDemo, conversationId: string, input:
       reply(`Confirma ${formatSlotLabel(selected.start, DEMO_TIMEZONE)}?`, { stage: "confirm", selected });
     } else offer(c.serviceId ?? "", !!active, text);
   } else if (c.stage === "service" && service) offer(service.id, false, text);
-  else if (intent === "agendar" || service && c.stage === "service") {
+  else if (intent === "agendar" || service) {
     if (active) reply("Você já tem uma consulta nesta conversa. Pode pedir para remarcar ou cancelar.", { stage: "idle" });
     else if (service) offer(service.id, false, text);
     else reply(`Qual serviço deseja? ${demo.config.services.map((s) => s.name).join(", ")}.`, { stage: "service" });
-  } else reply(`Olá! Bem-vindo à ${demo.config.name}. Posso ajudar a agendar, remarcar ou cancelar uma consulta. Serviços disponíveis: ${demo.config.services.map((s) => s.name).join(", ")}.`);
+  } else if (intent === "agradecimento") {
+    reply("Por nada! Se precisar agendar, remarcar ou tirar alguma dúvida, estou por aqui.");
+  } else if (intent === "saudacao" || original.messages.length === 0) {
+    reply(`Olá! Bem-vindo à ${demo.config.name}. Posso ajudar a agendar, remarcar ou cancelar uma consulta. Serviços disponíveis: ${demo.config.services.map((s) => s.name).join(", ")}.`);
+  } else {
+    reply(`Não entendi seu pedido. Você pode pedir para ver horários disponíveis, agendar um serviço (${demo.config.services.map((s) => s.name).join(", ")}), remarcar, cancelar ou perguntar endereço e horários de funcionamento.`);
+  }
   return { ...demo, appointments, conversations: demo.conversations.map((item) => item.id === c.id ? c : item) };
 }

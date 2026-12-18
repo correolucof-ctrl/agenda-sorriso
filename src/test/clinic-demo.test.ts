@@ -54,4 +54,19 @@ describe("Demonstração configurável da clínica", () => {
     demo.config.hours[1]!.open_time = "25:00";
     expect(validateDemoConfig(demo.config)).toBeTruthy();
   });
+
+  it("entende pedido de horários disponíveis, dúvidas de preço e não repete saudação", () => {
+    let demo = newClinicDemo(now.getTime(), "Clínica Exemplo");
+    const id = demo.conversations[0]!.id;
+    demo = sendDemoMessage(demo, id, "ola", now);
+    expect(demo.conversations[0]!.messages.at(-1)?.text).toContain("Bem-vindo à Clínica Exemplo");
+    demo = sendDemoMessage(demo, id, "quais os horarios disponiveis", now);
+    expect(demo.conversations[0]!.stage).toBe("service");
+    expect(demo.conversations[0]!.messages.at(-1)?.text).toContain("Qual serviço deseja?");
+    demo = sendDemoMessage(demo, id, "Limpeza", now);
+    expect(demo.conversations[0]!.stage).toBe("slot");
+    expect(demo.conversations[0]!.choices.length).toBeGreaterThan(0);
+    demo = sendDemoMessage(demo, id, "quanto custa?", now);
+    expect(demo.conversations[0]!.messages.at(-1)?.text).toContain("equipe da clínica");
+  });
 });

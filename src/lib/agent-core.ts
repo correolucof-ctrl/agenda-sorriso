@@ -80,7 +80,7 @@ export function detectFaqTopic(text: string): FaqTopic | null {
   return null;
 }
 
-const BOOKING_VERB = /\b(agend\w*|marc\w*|reserv\w*|quero|queria|gostaria|preciso|precisava|tem (horario|vaga)|teria (horario|vaga)|disponib\w*|vaga)\b/;
+const BOOKING_VERB = /\b(agend\w*|marc\w*|reserv\w*|quero|queria|gostaria|preciso|precisava|tem (horarios?|vagas?)|teria (horarios?|vagas?)|disponi[bv]\w*|livr\w*|vagas?|quais|ver|mostrar)\b/;
 
 export function classifyIntent(text: string): Intent {
   const t = normalize(text);
