@@ -47,6 +47,9 @@ function AuthPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [signupSent, setSignupSent] = useState(false);
+  const [signupEmail, setSignupEmail] = useState("");
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState("");
+  const [resendMessage, setResendMessage] = useState("");
   const [signupError, setSignupError] = useState("");
   const [mode, setMode] = useState("entrar");
 
@@ -71,10 +74,17 @@ function AuthPage() {
     setErrors(next);
     if (!email.success || !password.success) return;
     setBusy("signin");
+    setUnconfirmedEmail("");
+    setResendMessage("");
     const { error } = await supabase.auth.signInWithPassword({ email: email.data, password: password.data });
     setBusy(null);
     if (error) {
-      toast.error(error.message.includes("Email not confirmed") ? "Confirme seu e-mail antes de entrar." : "E-mail ou senha incorretos.");
+      if (error.message.includes("Email not confirmed")) {
+        setUnconfirmedEmail(email.data);
+        toast.error("Confirme seu e-mail antes de entrar.");
+      } else {
+        toast.error("E-mail ou senha incorretos.");
+      }
       return;
     }
     navigate({ to: "/painel", replace: true });
@@ -83,6 +93,7 @@ function AuthPage() {
   async function handleSignUp(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSignupError("");
+    setResendMessage("");
     const form = new FormData(e.currentTarget);
     const email = emailSchema.safeParse(form.get("email"));
     const password = passwordSchema.safeParse(form.get("password"));
@@ -112,8 +123,39 @@ function AuthPage() {
       }
       return;
     }
-    if (data.session) navigate({ to: "/painel", replace: true });
-    else setSignupSent(true);
+    if (data.session) {
+      navigate({ to: "/painel", replace: true });
+      return;
+    }
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      setSignupError("Este e-mail já tem conta. Use a aba Entrar ou clique em Esqueci minha senha.");
+      return;
+    }
+    setSignupEmail(email.data);
+    setSignupSent(true);
+  }
+
+  async function handleResend(targetEmail: string) {
+    if (!targetEmail) return;
+    setBusy("resend");
+    setResendMessage("");
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: targetEmail,
+      options: { emailRedirectTo: window.location.origin + "/auth" },
+    });
+    setBusy(null);
+    if (error) {
+      const msg = error.code === "over_email_send_rate_limit" || error.status === 429
+        ? "Muitas tentativas em pouco tempo. Aguarde alguns minutos antes de reenviar."
+        : "Não foi possível reenviar o e-mail agora. Tente novamente em instantes.";
+      setResendMessage(msg);
+      toast.error(msg);
+      return;
+    }
+    const ok = "Reenviamos o link de confirmação. Confira sua caixa de entrada e o spam.";
+    setResendMessage(ok);
+    toast.success(ok);
   }
 
   async function handleForgot() {
@@ -167,14 +209,20 @@ function AuthPage() {
           </p>
 
           {signupSent ? (
-            <div role="status" className="mt-8 rounded-xl border bg-success-soft p-5">
+            <div role="status" className="mt-8 space-y-3 rounded-xl border bg-success-soft p-5">
               <p className="font-semibold text-foreground">Confira seu e-mail</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Enviamos um link de confirmação. Depois de confirmar, você entra direto no painel.
+              <p className="text-sm text-muted-foreground">
+                Enviamos um link de confirmação. Depois de confirmar, você entra direto no painel. Confira também a caixa de spam.
               </p>
-              <Button variant="link" className="mt-2 h-auto p-0" onClick={() => { setSignupSent(false); setMode("entrar"); }}>
-                Voltar para entrar
-              </Button>
+              {resendMessage ? <p className="text-sm text-foreground">{resendMessage}</p> : null}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button type="button" size="sm" variant="outline" onClick={() => handleResend(signupEmail)} disabled={!!busy}>
+                  {busy === "resend" ? <Spinner /> : null} Reenviar e-mail de confirmação
+                </Button>
+                <Button type="button" variant="link" className="h-auto p-0" onClick={() => { setSignupSent(false); setResendMessage(""); setMode("entrar"); }}>
+                  Voltar para entrar
+                </Button>
+              </div>
             </div>
           ) : (
             <>
@@ -207,6 +255,15 @@ function AuthPage() {
                     <Button type="button" variant="link" className="h-auto p-0 text-sm" onClick={handleForgot} disabled={!!busy}>
                       Esqueci minha senha
                     </Button>
+                    {unconfirmedEmail ? (
+                      <div role="alert" className="space-y-2 rounded-lg border border-amber-500/50 bg-muted/40 p-3 text-sm">
+                        <p>Seu e-mail ainda não foi confirmado.</p>
+                        {resendMessage ? <p className="text-xs text-muted-foreground">{resendMessage}</p> : null}
+                        <Button type="button" size="sm" variant="outline" onClick={() => handleResend(unconfirmedEmail)} disabled={!!busy}>
+                          {busy === "resend" ? <Spinner /> : null} Reenviar e-mail de confirmação
+                        </Button>
+                      </div>
+                    ) : null}
                   </form>
                 </TabsContent>
                 <TabsContent value="criar">
