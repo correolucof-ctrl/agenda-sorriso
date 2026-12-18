@@ -242,7 +242,8 @@ async function handleInbound(m: Obj, deps: ProcessorDeps, phoneId: string | null
     if (!clinicId) throw new Error("Nenhuma clínica de destino configurada para o WhatsApp.");
     const claimed = await setInbound(db, row.id, { state: "agent_running", clinic_id: clinicId }, "ready");
     if (!claimed) throw new DeferredError("Mensagem assumida por outra execução.");
-    const label = number ? "Contato WhatsApp" : allow.find((a) => isAllowedNumber(from, [a.phone_digits]))?.label || "Contato de teste";
+    const allowedEntry = number ? null : allow.find((a) => isAllowedNumber(from, [a.phone_digits])) ?? null;
+    const label = number ? "Contato WhatsApp" : allowedEntry?.label || "Contato de teste";
     const conversationId = await ensureConversation(db, clinicId, from, label, !!number);
     if (number && !(await charge(db, clinicId, `agent:${waId}`, "mensagem_processada", 1))) {
       await handoffForCredits(db, row, clinicId, from, row.body ?? "Áudio recebido", "agent_running", conversationId);
@@ -275,7 +276,7 @@ async function handleInbound(m: Obj, deps: ProcessorDeps, phoneId: string | null
           clinic_id: clinicId,
           ...(number ? { phone_number_id: number.phoneId } : {}),
           conversation_id: conversationId,
-          recipient_digits: from,
+          recipient_digits: allowedEntry?.phone_digits ?? from,
           body: withOptions(r.content, r.options),
         })),
         { onConflict: "inbound_wa_message_id,seq", ignoreDuplicates: true },
