@@ -3,7 +3,7 @@ import { Check, Coins, LockKeyhole } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { COMMERCIAL_PLANS, CREDIT_PACKS, CREDIT_RULES, annualSavings, formatBRL, priceFor, type BillingPeriod } from "@/lib/commercial-plans";
+import { COMMERCIAL_PLANS, CREDIT_PACKS, CREDIT_RULES, annualSavings, formatBRL, priceFor, regularPriceFor, type BillingPeriod } from "@/lib/commercial-plans";
 
 type PlanId = typeof COMMERCIAL_PLANS[number]["id"];
 
@@ -29,8 +29,12 @@ export function PlanCatalog({ approvedPlan, onCheckout, onBuyPack, busy }: {
         <div className="mt-6 grid gap-4 lg:grid-cols-3">
           {COMMERCIAL_PLANS.map((plan) => (
             <article key={plan.id} className="flex min-w-0 flex-col rounded-lg border bg-card p-5">
-              <h3 className="text-lg font-semibold">{plan.name}</h3>
-              <p className="mt-4 text-3xl font-bold">{formatBRL(priceFor(plan, period))}</p>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-lg font-semibold">{plan.name}</h3>
+                <Badge variant="info">Oferta de lançamento</Badge>
+              </div>
+              <p className="mt-4 text-sm text-muted-foreground line-through">de {formatBRL(regularPriceFor(plan, period))}</p>
+              <p className="mt-0.5 text-3xl font-bold">{formatBRL(priceFor(plan, period))}</p>
               <p className="mt-1 text-sm text-muted-foreground">{period === "annual" ? "por ano · pagamento único por 12 meses" : "por mês"}</p>
               <div className="mt-3 min-h-8">{period === "annual" ? <Badge variant="success">Economize {formatBRL(annualSavings(plan))} por ano</Badge> : <span className="text-sm text-muted-foreground">Assinatura mensal</span>}</div>
               <div className="mt-5 border-t pt-5">
