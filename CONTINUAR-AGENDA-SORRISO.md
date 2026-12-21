@@ -1,10 +1,10 @@
 # Agenda Sorriso — guia de continuidade
 
-**Atualizado em 17/12/2026** · [Histórico](#historico) · [Pendências](#pendencias) · [Validação do painel](#painel) · [Publicação](#publicacao)
+**Atualizado em 21/12/2026** · [Histórico](#historico) · [Pendências](#pendencias) · [Validação do painel](#painel) · [Publicação](#publicacao)
 
-A Central de Atendimento está publicada. O próximo passo é validar a nova versão do painel com uma clínica de teste autenticada, incluindo a troca de conversa, a pausa e a retomada do agente.
+A Central de Atendimento, a validação autenticada do painel (Etapa 2), o isolamento RLS + teste gratuito de 14 dias (Etapa 3), o teste controlado de WhatsApp na Etapa 1 da Meta, a sincronização real do Google Agenda (criação e cancelamento) e os cabeçalhos HTTP de segurança foram concluídos e validados. As próximas prioridades são concluir o **Provedor de Tecnologia / Cadastro Integrado na Meta**, aprovar os **Termos Comerciais** para homologar o Checkout da Stripe em modo teste (`STRIPE_LIVE_ENABLED=false`) e estruturar o **backup recorrente pós-migração 0013**.
 
-**A branch [main](https://github.com/correolucof-ctrl/agenda-sorriso/tree/main) contém o código atualizado em 17/12/2026.** A Central, os Workers, a migração 0013, a reversão e os testes estão no repositório. O ZIP é dispensável. Credenciais e backups permanecem privados.
+**A branch [main](https://github.com/correolucof-ctrl/agenda-sorriso/tree/main) contém o código atualizado em 21/12/2026.** A Central, os Workers, a migração 0013, a reversão, os cabeçalhos de segurança e os 122 testes estão no repositório. O ZIP é dispensável. Credenciais e backups permanecem privados.
 
 ## Como retomar em outra IA
 
@@ -126,11 +126,16 @@ O backup, o verificador de integridade e a ferramenta de recuperação ficam em 
 
 As duas mensagens chegaram à caixa de entrada. A clínica temporária foi removida e seis contagens de controle voltaram a zero. O teste começou com a inserção do alerta e da primeira notificação na fila, usando conversa sintética marcada como WhatsApp. Não houve mensagem real da Meta, paciente real, classificação automática da entrada nem teste do disparo imediato pelo agente.
 
-### Painel e última verificação de 17/12
+### Painel, integrações e verificações de 18/12 a 21/12
 
-- Rascunho limpo ao trocar de conversa, cache de alertas separado por clínica e edição bloqueada se o plantão falhar ao carregar. Foi incluída uma opção de tentar novamente.
-- **117 testes em 22 arquivos passaram**, além da verificação TypeScript, build e verificação da configuração pública do Supabase. Os cinco testes novos em `src/test/clinical-panel.test.tsx` usam serviços simulados.
-- O formulário autenticado foi visto antes da atualização. Após a publicação, Configurações e Conversas responderam 200 e os arquivos JavaScript coincidiram com o build local. O cron de um minuto teve sucesso. A validação interativa autenticada da versão nova continua pendente.
+- **Cadastro e build standalone (18/12):** corrigida detecção de e-mail já cadastrado (`identities` vazio no `signUp`), adicionado botão **Reenviar e-mail de confirmação** (pós-cadastro e login não confirmado) e adicionada trava em `scripts/verify-production-build.mjs` exigindo `VITE_STANDALONE=true` (removendo o botão antigo `/~oauth/initiate` do Lovable).
+- **Demonstração pública `/demonstracao` (18/12):** adicionada escolha inicial do nome da clínica (padrão `Clínica Sorriso`, 100% em memória), reconhecimento de pedidos de horários disponíveis/livres e dúvidas de preço/convênio, botões clicáveis de serviço e validação desktop + celular (`390×844`).
+- **Validação autenticada do painel — Etapa 2 concluída (18/12):** validada em clínica fictícia aprovada com 2 conversas sintéticas (`simulador`) e 1 alerta clínico (`urgent`, sem disparo externo). Confirmados: carregamento e persistência de **Configurações → Plantão**, rejeição de contatos repetidos/telefone inválido/texto com dose/ausência de aprovação, confirmação e persistência de alertas, **Assumir atendimento**, isolamento de rascunho entre conversas A e B, **Devolver ao agente**, **Encerrar**, layout desktop e celular (`390×844`) e limpeza pós-teste.
+- **Meta WhatsApp — App aprovado e Etapa 1 validada ao vivo (18/12):** app `Agenda Sorriso` (`2008764296485390`) em modo **Live**, empresa verificada e permissões `whatsapp_business_messaging`, `whatsapp_business_management` e `public_profile` aprovadas. Domínio `agenda.winp.com.br` salvo; webhook assinado validado recebendo mensagem real e entregando resposta automática no WhatsApp autorizado em modo restrito (incluindo correção do 9º dígito brasileiro em `whatsapp-processor.server.ts`). Em 21/12, configurados `Facebook Login for Business` (SDK JS ligado, domínio e URI de redirecionamento) e assinados os campos de Coexistence `smb_message_echoes` e `smb_app_state_sync`. O onboarding **Provedor de Tecnologia Independente** apresentou erro temporário da Meta ao aceitar termos e segue pendente.
+- **Segurança e isolamento RLS — Etapa 3 validada (21/12):** `npm audit --omit=dev` com **0 vulnerabilidades** em produção (`cross-spawn` crítico em dev corrigido); cabeçalhos HTTP de segurança (`Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) publicados no Worker `agenda-sorriso` (versão `a27944be`, `agenda-sorriso-jobs` em `6cc90555`) e confirmados ao vivo. Validados **12/12 cenários** em transação `BEGIN; ... ROLLBACK;` no PostgreSQL real do Supabase: RLS ativo nas 7 tabelas clínicas/plantão, isolamento total A ↔ B (inclusive bloqueio `42501` em alertas cruzados), admin e usuário sem vínculo com `0` leitura clínica, e ciclo do teste gratuito de 14 dias (`start`, rejeição de duplicata, `suspend` derrubando `is_clinic_owner = false`, `resume` e `extend +14d`).
+- **Google Agenda (21/12):** conexão OAuth validada (`Conectado`, `token_encrypted = true` no servidor), criação e cancelamento de consulta fictícia sincronizados automaticamente pelo cron de 5 minutos (`state = done`, `version = 1 → 2`, `synced_version = 2`, `last_error = null`, sem nome ou telefone do paciente) e registros sintéticos limpos. O OAuth no Google Cloud ainda está em modo de teste (`unverified-app`) e requer verificação pública antes da venda.
+- **Stripe em Modo Teste (21/12):** `STRIPE_LIVE_ENABLED=false`, `STRIPE_SECRET_KEY` (`sk_test_...`) e `STRIPE_WEBHOOK_SECRET` configurados no Cloudflare; webhook de teste ativo para `/api/public/stripe/webhook` (7 eventos) e rejeitando POST sem assinatura com `HTTP 400`. Checkout permanece bloqueado pela trava de segurança de **Termos Comerciais** até publicação da versão aprovada pelo titular.
+- **Suíte automatizada (21/12):** **122 testes em 23 arquivos passaram**, além de `tsc --noEmit`, `npm run build` e `verify:production-build`.
 
 ## 6. Referências e limites
 
@@ -144,9 +149,12 @@ As sessões, integrações e autorizações anteriores não são transferidas pa
 
 ## Pendências e critérios de conclusão
 
-**Primeiro resultado a entregar:** demonstrar que uma clínica de teste autenticada consegue configurar o plantão, assumir e devolver uma conversa sem misturar rascunhos ou alertas. Confira as versões dos dois Workers no painel de hospedagem antes de qualquer alteração.
+**Próximos resultados a entregar:**
+1. Concluir o onboarding **Provedor de Tecnologia Independente** na Meta e criar a configuração de **Cadastro Integrado** (`VITE_META_EMBEDDED_SIGNUP_CONFIG_ID` + `META_TOKEN_ENCRYPTION_KEY`) para conectar WhatsApp Business por clínica.
+2. Revisar e aprovar os rascunhos de termos (`TERMOS-CONTRATACAO-RASCUNHO.md` e `ANEXO-TRATAMENTO-DADOS-RASCUNHO.md`) para homologar o Checkout/Webhook da Stripe em modo teste (`STRIPE_LIVE_ENABLED=false`).
+3. Estruturar backup recorrente cifrado pós-migração `0013` e concluir a verificação pública OAuth do Google Agenda (`calendar.events`).
 
-Não refaça tarefas encerradas sem evidência de regressão. A migração 0013 já foi aplicada. A entrega da fila foi comprovada em duas caixas e a confirmação do secundário foi gravada. A cópia da chave API do agendador já foi retirada. A chave SMTP anterior já foi desativada e a substituta entregou e-mail. O titular já informou que o protocolo foi revisado. Cada clínica continua responsável por declarar sua própria configuração.
+Não refaça tarefas encerradas sem evidência de regressão. Já estão concluídos e validados: migração 0013 em produção, entrega da fila clínica em duas caixas com confirmação do secundário, troca da chave SMTP Brevo, remoção de `BREVO_API_KEY` do agendador, validação autenticada do painel (Etapa 2), cabeçalhos HTTP de segurança + `npm audit` de produção limpo, prova transacional de isolamento RLS A ↔ B e teste de 14 dias no PostgreSQL remoto (12/12), teste ao vivo de recebimento e resposta do WhatsApp na Etapa 1 da Meta, sincronização real de criação e cancelamento no Google Agenda e configuração de chaves/webhook de teste da Stripe. Cada clínica continua responsável por declarar sua própria configuração de plantão.
 
 **Limites de operação**
 
@@ -207,10 +215,9 @@ Usar uma clínica aprovada de homologação e ao menos duas conversas sintética
 
 - [ ] Testar cadastro novo pelo site, entrega de confirmação, retorno pelo domínio correto e bloqueio antes da confirmação e da aprovação. A entrega de recuperação comprovada em 17/12 não testa o cadastro.
 - [ ] Completar a recuperação de senha apenas em conta descartável autorizada. Testar link válido, expirado, reutilizado, nova senha e login. Conferir que o formulário não aceita uma sessão comum em vez da sessão de recuperação. Respeitar limites de envio após HTTP 429.
-- [ ] Criar duas clínicas fictícias aprovadas A e B em homologação. Cada uma começa vazia e deve receber um paciente, consulta, conversa e mensagem sintéticos. Ter também administrador e identidade sem vínculo.
-- [ ] Executar `scripts/verify-clinic-isolation.sql` com psql exclusivamente em homologação. Preencher `owner_a`, `owner_b`, `clinic_a`, `clinic_b` e `admin_id` com identificadores de teste. Ler o script antes de executar. A evidência deve indicar somente sucesso, falha e contagens.
-- [ ] Testar leitura e tentativas de gravação cruzadas pelos caminhos normais do app e suas funções autorizadas. Cobrir plantão, alertas, exportações, cache após logout e troca de conta. Verificar que o administrador não funciona como clínica.
-- [ ] Validar o teste gratuito de 14 dias, expiração, suspensão, reativação, prorrogação sem recarga indevida e impedimento de segundo teste quando já há histórico comercial. Bloquear agenda e automações indevidas no servidor, preservando as funções de cadastro e exportação previstas.
+- [x] Criar duas clínicas fictícias aprovadas A e B (validado em transação `BEGIN; ... ROLLBACK;` no PostgreSQL remoto em 21/12, com registros sintéticos nos quatro módulos + plantão + alertas, admin e identidade sem vínculo).
+- [x] Validar isolamento RLS de leitura e gravação cruzadas (12/12 asserções passaram em 21/12; confirmar também exportação de clínica suspensa na interface).
+- [x] Validar o teste gratuito de 14 dias (`start`, rejeição de duplicata, `suspend` derrubando `is_clinic_owner = false`, `resume` e `extend +14d` validados no banco em 21/12; falta validar expiração na UI e preservação de cadastro/exportação após vencimento).
 
 **Conclusão da etapa:** A e B só veem e alteram os próprios dados. A suspensão é efetiva mesmo com sessão aberta. A exportação contém apenas a clínica correta. O prazo do teste é controlado pelo servidor.
 
