@@ -331,7 +331,7 @@ async function handleInbound(m: Obj, deps: ProcessorDeps, phoneId: string | null
         conversationId,
         text: text.slice(0, 1000),
         kind: content.kind === "audio" ? "audio" : "text",
-        useAi: false,
+        useAi: Boolean(process.env["GEMINI_API_KEY"]),
         ...(content.kind === "audio" ? { audioLabel: "Áudio do WhatsApp (transcrição automática)" } : {}),
       });
       replies = result.replies;

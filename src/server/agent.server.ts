@@ -303,7 +303,9 @@ async function finalizeBooking(t: Turn): Promise<Outcome> {
   const date = formatDateLong(businessDate(new Date(a.starts_at), tz));
   const time = formatTime(a.starts_at, tz);
   const svc = serviceName(ctx, a.service_id);
-  const lead = reschedule ? `Pronto, ${t.firstName}. Sua consulta foi remarcada para` : `Pronto, ${t.firstName}. Sua consulta de ${svc.toLowerCase()} está agendada para`;
+  const lead = reschedule
+    ? `${addr(t.firstName, "Pronto")} Sua consulta foi remarcada para`
+    : `${addr(t.firstName, "Pronto")} Sua consulta de ${svc.toLowerCase()} está agendada para`;
   return {
     replies: [
       {
@@ -375,7 +377,7 @@ async function findAppointmentFlow(t: Turn, flow: "remarcar" | "cancelar"): Prom
     return {
       replies: [
         {
-          content: `Não encontrei consultas futuras no seu cadastro, ${t.firstName}. Quer que eu procure um horário para agendar?`,
+          content: `${addr(t.firstName, "Não encontrei consultas futuras no seu cadastro")} Quer que eu procure um horário para agendar?`,
           options: [{ label: "Agendar consulta", value: "Quero agendar uma consulta" }],
         },
       ],
@@ -561,11 +563,29 @@ async function stepHandler(t: Turn): Promise<Outcome | null> {
   }
 }
 
+const GENERIC_FIRST_NAMES = new Set(["contato", "paciente", "cliente", "teste", "usuario", "usuário"]);
+function safeFirstName(raw: string): string {
+  const first = raw.trim().split(/\s+/)[0] ?? "";
+  return !first || GENERIC_FIRST_NAMES.has(first.toLowerCase()) ? "" : first;
+}
+function addr(firstName: string, prefix: string, suffix = "."): string {
+  return firstName ? `${prefix}, ${firstName}${suffix}` : `${prefix}${suffix}`;
+}
+
 function repromptStep(t: Turn): Reply {
   const s = t.state;
   switch (s.step) {
-    case "choose_service":
-      return { content: "Não identifiquei o serviço. Responda com o número da lista ou o nome do serviço, por exemplo: limpeza." };
+    case "choose_service": {
+      const names = t.ctx.services.map((svc, i) => `${i + 1}. ${svc.name} (${svc.duration_minutes} min)`).join("\n");
+      const example = t.ctx.services[0]?.name ?? "avaliação";
+      return {
+        content: names
+          ? `Não identifiquei o serviço ainda. Você pode responder com o número ou o nome do serviço (por exemplo, "${example}"):\n${names}`
+          : "Não identifiquei o serviço. Responda com o número da lista ou o nome do serviço desejado.",
+        options: t.ctx.services.map((svc, i) => ({ label: svc.name, value: String(i + 1) })),
+        ai: true,
+      };
+    }
     case "choose_slot":
       return {
         content: "Não entendi qual horário você prefere. Responda com o número da opção ou diga outro dia ou período, por exemplo: \"sexta de manhã\".",
@@ -579,7 +599,7 @@ function repromptStep(t: Turn): Reply {
       return { content: "Responda com o número da consulta da lista." };
     default:
       return {
-        content: "Desculpe, não entendi bem. Posso agendar, remarcar ou cancelar consultas e tirar dúvidas sobre a clínica. Como posso ajudar?",
+        content: `Olá! Sou o assistente virtual da ${t.ctx.clinic.name}. Posso ajudar a agendar, remarcar ou cancelar consultas e tirar dúvidas sobre a clínica. Como posso ajudar?`,
         options: MAIN_MENU,
         ai: true,
       };
@@ -616,7 +636,7 @@ async function decide(t: Turn): Promise<Outcome> {
         }
         return offerSlots(t, { flow: "agendar", serviceId: svc.id, pref: textPref(t), ...(named ? { requiredProfessionalId: named.id } : {}) });
       }
-      return askService(t, `Claro, ${firstName}. `);
+      return askService(t, `${addr(firstName, "Claro")} `);
     }
     case "remarcar":
       return findAppointmentFlow(t, "remarcar");
@@ -633,7 +653,7 @@ async function decide(t: Turn): Promise<Outcome> {
       }
       await t.sb.from("appointments").update({ status: "confirmed" }).eq("id", next.id);
       return {
-        replies: [{ content: `Presença confirmada, ${firstName}: ${appointmentLabel(ctx, next)}. Até lá.` }],
+        replies: [{ content: `${addr(firstName, "Presença confirmada", "")}: ${appointmentLabel(ctx, next)}. Até lá.` }],
         state: { step: "idle", misses: 0, lastAction: "Presença confirmada" },
         action: { type: "confirmed", appointmentId: next.id },
       };
@@ -684,7 +704,7 @@ async function decide(t: Turn): Promise<Outcome> {
       return {
         replies: [
           {
-            content: `Olá, ${firstName}. Sou o assistente virtual da ${ctx.clinic.name}. Posso agendar, remarcar ou cancelar consultas e tirar dúvidas sobre a clínica. Como posso ajudar?`,
+            content: `${addr(firstName, "Olá")} Sou o assistente virtual da ${ctx.clinic.name}. Posso agendar, remarcar ou cancelar consultas e tirar dúvidas sobre a clínica. Como posso ajudar?`,
             options: MAIN_MENU,
             ai: true,
           },
@@ -693,7 +713,7 @@ async function decide(t: Turn): Promise<Outcome> {
       };
     case "agradecimento":
       return {
-        replies: [{ content: `Por nada, ${firstName}. Se precisar de algo, é só escrever.`, ai: true }],
+        replies: [{ content: `${addr(firstName, "Por nada")} Se precisar de algo, é só escrever.`, ai: true }],
         state: { ...t.state, step: "idle", misses: 0, lastAction: "Encerrou com agradecimento" },
       };
     default:
@@ -785,10 +805,10 @@ export async function processPatientMessage(
 
   const state: AgentState = conv.status === "closed" ? {} : ((conv.state ?? {}) as AgentState);
   const patientId = conv.patient_id;
-  let firstName = conv.contact_name.split(" ")[0] ?? "";
+  let firstName = safeFirstName(conv.contact_name);
   if (patientId) {
     const { data: p } = await sb.from("patients").select("name").eq("id", patientId).maybeSingle();
-    if (p) firstName = p.name.split(" ")[0] ?? firstName;
+    if (p) firstName = safeFirstName(p.name) || firstName;
   }
 
   let outcome: Outcome;
