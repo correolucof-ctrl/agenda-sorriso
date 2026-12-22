@@ -1,10 +1,10 @@
 # Agenda Sorriso — guia de continuidade
 
-**Atualizado em 21/12/2026** · [Histórico](#historico) · [Pendências](#pendencias) · [Validação do painel](#painel) · [Publicação](#publicacao)
+**Atualizado em 22/12/2026** · [Histórico](#historico) · [Pendências](#pendencias) · [Validação do painel](#painel) · [Publicação](#publicacao)
 
-A Central de Atendimento, a validação autenticada do painel (Etapa 2), o isolamento RLS + teste gratuito de 14 dias (Etapa 3), o teste controlado de WhatsApp na Etapa 1 da Meta, a sincronização real do Google Agenda (criação e cancelamento) e os cabeçalhos HTTP de segurança foram concluídos e validados. As próximas prioridades são concluir o **Provedor de Tecnologia / Cadastro Integrado na Meta**, aprovar os **Termos Comerciais** para homologar o Checkout da Stripe em modo teste (`STRIPE_LIVE_ENABLED=false`) e estruturar o **backup recorrente pós-migração 0013**.
+A Central de Atendimento, a validação autenticada do painel (Etapa 2), o isolamento RLS + teste gratuito de 14 dias (Etapa 3), a concorrência de agenda (Etapa 4), os cabeçalhos HTTP de segurança, a sincronização real do Google Agenda, o **Provedor de Tecnologia + Cadastro Incorporado (Coexistência) na Meta** e o fluxo completo da **Stripe em Modo Teste** (`STRIPE_LIVE_ENABLED=false`) foram concluídos e validados. As pendências finais antes de abrir cobranças reais são: aprovar e revisar juridicamente os **Termos Comerciais definitivos (`v1.0`)**, aguardar a **aprovação OAuth pública do Google Agenda**, testar **áudio/lembretes/coexistência ao vivo** quando autorizado, executar 1 **ensaio de backup/restauração portátil** e só então ativar a **Stripe em Modo Live (`STRIPE_LIVE_ENABLED=true`)**.
 
-**A branch [main](https://github.com/correolucof-ctrl/agenda-sorriso/tree/main) contém o código atualizado em 21/12/2026.** A Central, os Workers, a migração 0013, a reversão, os cabeçalhos de segurança e os 122 testes estão no repositório. O ZIP é dispensável. Credenciais e backups permanecem privados.
+**A branch [main](https://github.com/correolucof-ctrl/agenda-sorriso/tree/main) contém o código atualizado em 22/12/2026.** A Central, os Workers, a migração 0013, a reversão, os cabeçalhos de segurança e os testes automatizados estão no repositório. O ZIP é dispensável. Credenciais e backups permanecem privados.
 
 ## Como retomar em outra IA
 
@@ -140,6 +140,12 @@ As duas mensagens chegaram à caixa de entrada. A clínica temporária foi remov
 - **Meta Provedor de Tecnologia (21/12):** nova tentativa confirmou erro interno no backend GraphQL da Meta (`code 1675030`, `field_exception`, *"Não foi possível aceitar os Termos de Serviço. Tente novamente mais tarde."*). Acompanhar normalização ou abrir chamado em `developers.facebook.com/support/bugs` (App ID `2008764296485390`).
 - **Suíte automatizada (21/12):** **122 testes em 23 arquivos passaram**, além de `tsc --noEmit`, `npm run build` e `verify:production-build`.
 
+### Meta Provedor de Tecnologia, Coexistência e Stripe Modo Teste (22/12)
+
+- **Meta Provedor de Tecnologia destravado e aprovado (22/12):** diagnosticado bloqueio de 2FA obrigatório no portfólio empresarial (`business.facebook.com/settings/info`). Após ativação da 2FA pelo titular, o onboarding **Independent Tech Provider** (`onboard-v2`) concluiu imediatamente (**2 de 2 etapas concluídas**, empresa verificada e Análise do App aprovada).
+- **Cadastro Incorporado (Embedded Signup / Coexistência) validado ao vivo (22/12):** criada configuração `Agenda Sorriso Coexistencia` (`config_id = 29428856460096915`, variação Cadastro incorporado do WhatsApp, token de usuário do sistema com expiração `Nunca`, permissões `whatsapp_business_management` e `whatsapp_business_messaging`). Configuradas no Cloudflare `META_APP_ID=2008764296485390`, `META_MULTI_CLINIC_ENABLED=true` e o segredo `META_TOKEN_ENCRYPTION_KEY`; publicado build com `VITE_META_APP_ID` e `VITE_META_EMBEDDED_SIGNUP_CONFIG_ID`. Conexão testada ponta a ponta na clínica de teste via botão **Conectar WhatsApp Business pela Meta**: servidor validou `is_on_biz_app = true` + `platform_type = CLOUD_API`, assinou o webhook na WABA e gravou token cifrado em `whatsapp_clinic_numbers` (`status = pending`, `sending_paused = true` por segurança).
+- **Stripe Modo Teste validada ponta a ponta (`STRIPE_LIVE_ENABLED=false`, 22/12):** inserida versão de validação técnica `v0.1-teste` em `commercial_terms_versions`. Validados ao vivo na clínica de teste: (1) aceite auditado em `commercial_terms_acceptances`, (2) assinatura **Essencial mensal (R$ 69/mês)** com cartão de teste → webhook ativou `billing_subscriptions` (`status = active`, `price_1UpDZICzxqHxGPuINE6Q4Et2`) e liberou `300` créditos em `credit_wallets`, (3) compra de pacote avulso (**100 créditos — R$ 29**) → webhook somou `+100` créditos extras com lançamento idempotente em `credit_movements`, (4) **Portal de cobrança e cancelamento** na Stripe. Durante o teste do Portal, detectado e corrigido em `src/server/stripe-billing.server.ts` o reconhecimento de cancelamento agendado via `subscription.cancel_at` (além de `cancel_at_period_end`), com novo teste unitário em `src/test/stripe-billing.test.ts` (6/6 passaram + `tsc --noEmit`).
+
 ## 6. Referências e limites
 
 Leia no repositório `AGENTS.md`, `CONTINUAR-AGENDA-SORRISO.md`, `PLANO-PRODUTO.md`, `GUIA-CENTRAL-ATENDIMENTO.md`, `GUIA-TESTE-GRATUITO.md` e `GUIA-LIBERACAO-COMERCIAL.md`. Os documentos antigos são históricos. Quando indicarem que a 0013, a substituição do SMTP ou o teste da fila estão pendentes, use as evidências posteriores deste documento e confira o ambiente atual.
@@ -152,10 +158,11 @@ As sessões, integrações e autorizações anteriores não são transferidas pa
 
 ## Pendências e critérios de conclusão
 
-**Próximos resultados a entregar:**
-1. Concluir o onboarding **Provedor de Tecnologia Independente** na Meta e criar a configuração de **Cadastro Integrado** (`VITE_META_EMBEDDED_SIGNUP_CONFIG_ID` + `META_TOKEN_ENCRYPTION_KEY`) para conectar WhatsApp Business por clínica.
-2. Revisar e aprovar os rascunhos de termos (`TERMOS-CONTRATACAO-RASCUNHO.md` e `ANEXO-TRATAMENTO-DADOS-RASCUNHO.md`) para homologar o Checkout/Webhook da Stripe em modo teste (`STRIPE_LIVE_ENABLED=false`).
-3. Estruturar backup recorrente cifrado pós-migração `0013` e concluir a verificação pública OAuth do Google Agenda (`calendar.events`).
+**Próximos resultados a entregar antes de abrir vendas reais:**
+1. **Jurídico e Termos definitivos (`v1.0`):** fechar os 4 pontos comerciais da minuta (`TERMOS-CONTRATACAO-RASCUNHO.md` e `ANEXO-TRATAMENTO-DADOS-RASCUNHO.md`), revisar com advogado(a) e publicar a versão definitiva `v1.0` em `commercial_terms_versions` (substituindo `v0.1-teste`) + preencher a URL dos Termos de Serviço no app Meta.
+2. **Stripe Modo Live (somente após aprovação do titular):** cadastrar conta bancária/KYC na Stripe, criar os 9 Price IDs BRL em Modo Live + webhook Live, configurar o Portal do Cliente em Modo Live, atualizar variáveis/segredos no Cloudflare e virar `STRIPE_LIVE_ENABLED=true` (limpando a assinatura de teste da clínica de homologação).
+3. **Google Agenda:** acompanhar aprovação pública OAuth (`.../auth/calendar.events`) no Google Cloud Verification Center (já protocolada em 21/12).
+4. **Validações operacionais complementares:** ensaio prático de 1 backup + verificação de restauração com `scripts/backup-supabase-encrypted.ps1`; teste controlado de Coexistência ao vivo (mensagem + eco humano `smb_message_echoes`), transcrição de áudio (`OPENAI_API_KEY` se habilitada) e lembretes com template aprovado.
 
 Não refaça tarefas encerradas sem evidência de regressão. Já estão concluídos e validados: migração 0013 em produção, entrega da fila clínica em duas caixas com confirmação do secundário, troca da chave SMTP Brevo, remoção de `BREVO_API_KEY` do agendador, validação autenticada do painel (Etapa 2), cabeçalhos HTTP de segurança + `npm audit` de produção limpo, prova transacional de isolamento RLS A ↔ B e teste de 14 dias no PostgreSQL remoto (12/12), teste ao vivo de recebimento e resposta do WhatsApp na Etapa 1 da Meta, sincronização real de criação e cancelamento no Google Agenda e configuração de chaves/webhook de teste da Stripe. Cada clínica continua responsável por declarar sua própria configuração de plantão.
 

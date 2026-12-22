@@ -199,7 +199,7 @@ export async function handleStripeWebhook(request: Request, db: BillingDb, strip
     p_price_id: item?.price.id ?? null,
     p_status: subscription.status,
     p_period_end: periodEnd,
-    p_cancel_at_period_end: subscription.cancel_at_period_end,
+    p_cancel_at_period_end: Boolean(subscription.cancel_at_period_end || subscription.cancel_at),
   });
   if (error) return new Response("Billing update failed", { status: 503 });
   if (["active", "trialing"].includes(subscription.status)) {

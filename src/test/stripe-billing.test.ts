@@ -92,6 +92,21 @@ describe("Stripe billing gates", () => {
         method: "POST", headers: { "stripe-signature": wrongSignature }, body: wrongPayload,
       }), db as never, stripe)).status).toBe(422);
       expect(rpc).toHaveBeenCalledTimes(callsBefore);
+
+      // Stripe Customer Portal may schedule cancellation via cancel_at while leaving cancel_at_period_end false.
+      retrieve.mockResolvedValue({
+        id: "sub_test", customer: "cus_test", status: "active", metadata: { clinic_id: clinicId },
+        items: { data: [{ price: { id: "price_test" }, current_period_end: 1796000000 }] },
+        cancel_at_period_end: false, cancel_at: 1796000000,
+      } as never);
+      const cancelAtPayload = JSON.stringify({ id: "evt_cancel_at", livemode: false, type: "customer.subscription.updated", data: { object: { id: "sub_test" } } });
+      const cancelAtSignature = stripe.webhooks.generateTestHeaderString({ payload: cancelAtPayload, secret });
+      expect((await handleStripeWebhook(new Request("https://example.test/api/public/stripe/webhook", {
+        method: "POST", headers: { "stripe-signature": cancelAtSignature }, body: cancelAtPayload,
+      }), db as never, stripe)).status).toBe(200);
+      expect(rpc).toHaveBeenCalledWith("apply_stripe_subscription_event", expect.objectContaining({
+        p_event_id: "evt_cancel_at", p_cancel_at_period_end: true,
+      }));
     } finally {
       if (previous === undefined) delete process.env["STRIPE_WEBHOOK_SECRET"];
       else process.env["STRIPE_WEBHOOK_SECRET"] = previous;
