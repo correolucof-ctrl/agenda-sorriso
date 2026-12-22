@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { handleMetaWebhook, verifyMetaChallenge } from "@/server/meta-webhook.server";
+import { processStoredEvent } from "@/server/whatsapp-processor.server";
 import { sendWhatsAppText, transcribeAudio } from "@/server/whatsapp-gateway.server";
 import type { StoredEvent, WaStore } from "@/server/whatsapp-webhook.server";
 
@@ -82,6 +83,74 @@ describe("Meta Cloud API", () => {
     expect(rows.size).toBe(1);
     expect(process).toHaveBeenCalledOnce();
     expect(result.loadAllowlist).not.toHaveBeenCalled();
+  });
+  it("aceita smb_message_echoes e pausa o assistente na conversa ativa da clínica", async () => {
+    const { result, rows } = store();
+    const inserted: Array<{ table: string; row: Record<string, unknown> }> = [];
+    const updated: Array<{ table: string; patch: Record<string, unknown>; id: string }> = [];
+    const db = {
+      from: (table: string) => ({
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              in: () => ({
+                neq: () => ({
+                  order: () => ({
+                    limit: async () => ({ data: [{ id: "conv-1", status: "bot" }], error: null }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }),
+        insert: async (row: Record<string, unknown>) => {
+          inserted.push({ table, row });
+          return { error: null };
+        },
+        update: (patch: Record<string, unknown>) => ({
+          eq: async (_col: string, id: string) => {
+            updated.push({ table, patch, id });
+            return { error: null };
+          },
+        }),
+      }),
+    };
+    const echoPayload = {
+      object: "whatsapp_business_account",
+      entry: [{
+        id: "waba",
+        changes: [{
+          field: "smb_message_echoes",
+          value: {
+            messaging_product: "whatsapp",
+            metadata: { phone_number_id: "123456" },
+            message_echoes: [{ id: "wamid.echo.1", from: "5562900000000", to: "5562999990001", timestamp: "1797969000", type: "text", text: { body: "Pode deixar que eu assumo aqui!" } }],
+          },
+        }],
+      }],
+    };
+    const isConnectedNumber = vi.fn(async (id: string) => id === "123456");
+    const process = vi.fn(async (row: StoredEvent, deadline: number) =>
+      processStoredEvent(row.event, row.payload, row.deliveryId, {
+        db: db as never,
+        deadline,
+        sendText: vi.fn(),
+        transcribe: vi.fn(),
+        runAgent: vi.fn(),
+        resolveNumber: async () => ({ clinicId: "clinic-1", phoneId: "123456", token: "tok", sendingPaused: false }),
+      }),
+    );
+    const response = await handleMetaWebhook(await signed(echoPayload), { appSecret: secret, store: result, process, isConnectedNumber });
+    expect(response.status).toBe(200);
+    expect(rows.size).toBe(1);
+    expect(Array.from(rows.values())[0]?.event).toBe("whatsapp.smb_message_echo");
+    expect(inserted).toEqual([
+      { table: "messages", row: expect.objectContaining({ clinic_id: "clinic-1", conversation_id: "conv-1", sender: "human", content: "Pode deixar que eu assumo aqui!" }) },
+      { table: "messages", row: expect.objectContaining({ clinic_id: "clinic-1", conversation_id: "conv-1", sender: "system" }) },
+    ]);
+    expect(updated).toEqual([
+      { table: "conversations", id: "conv-1", patch: expect.objectContaining({ status: "human", last_message_preview: "Pode deixar que eu assumo aqui!" }) },
+    ]);
   });
   it("não envia com a chave de ativação ausente", async () => {
     const old = process.env["META_WHATSAPP_SEND_ENABLED"];

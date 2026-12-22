@@ -82,6 +82,12 @@ export async function processStoredEvent(event: string, payload: unknown, delive
     for (const s of statuses) await handleStatus(s, deliveryId, deps.db);
     return;
   }
+  if (event === "whatsapp.smb_message_echo") {
+    const echoes = Array.isArray(value["message_echoes"]) ? value["message_echoes"].filter(isObj) : [];
+    const phoneId = isObj(value["metadata"]) ? str(value["metadata"]["phone_number_id"]) : null;
+    for (const echo of echoes) await handleSmbEcho(echo, deps, phoneId);
+    return;
+  }
   if (event === "whatsapp.account_update") {
     await handleAccountUpdate(value, deps.db);
     return;
@@ -177,6 +183,68 @@ async function setInbound(db: DB, id: string, patch: Partial<Inbound> & { error?
   const res = await q.select("id");
   if (res.error) throw new Error(`Atualizar mensagem recebida: ${res.error.message}`);
   return res.data.length > 0;
+}
+
+async function handleSmbEcho(echo: Obj, deps: ProcessorDeps, phoneId: string | null) {
+  if (!deps.resolveNumber || !phoneId) return;
+  const to = normalizeWhatsAppDigits(str(echo["to"]) ?? "");
+  if (!to) return;
+  const number = await deps.resolveNumber(phoneId);
+  if (!number) return;
+
+  const variants = new Set<string>([to]);
+  if (to.startsWith("55") && to.length === 12) variants.add(`${to.slice(0, 4)}9${to.slice(4)}`);
+  if (to.startsWith("55") && to.length === 13 && to[4] === "9") variants.add(`${to.slice(0, 4)}${to.slice(5)}`);
+  const candidates = Array.from(variants).map(formatWhatsAppDigits);
+
+  const open = must(
+    await deps.db
+      .from("conversations")
+      .select("id, status")
+      .eq("clinic_id", number.clinicId)
+      .eq("channel", "whatsapp")
+      .in("contact_phone", candidates)
+      .neq("status", "closed")
+      .order("last_message_at", { ascending: false })
+      .limit(1),
+    "Buscar conversa para eco humano",
+  ) as Array<{ id: string; status: string }>;
+  const conv = open[0];
+  if (!conv) return;
+
+  const content = inboundContent(echo);
+  const text = (content.body ?? "").trim() || "(Mensagem enviada pelo WhatsApp Business)";
+  ok(
+    await deps.db.from("messages").insert({
+      clinic_id: number.clinicId,
+      conversation_id: conv.id,
+      sender: "human",
+      content: text.slice(0, 1000),
+    }),
+    "Registrar resposta humana do WhatsApp Business",
+  );
+  if (conv.status !== "human") {
+    ok(
+      await deps.db.from("messages").insert({
+        clinic_id: number.clinicId,
+        conversation_id: conv.id,
+        sender: "system",
+        content: "Atendimento assumido pelo WhatsApp Business da clínica. Assistente automático pausado.",
+      }),
+      "Registrar pausa automática do assistente",
+    );
+  }
+  ok(
+    await deps.db
+      .from("conversations")
+      .update({
+        status: "human",
+        last_message_preview: text.slice(0, 140),
+        last_message_at: new Date().toISOString(),
+      })
+      .eq("id", conv.id),
+    "Pausar assistente na conversa",
+  );
 }
 
 async function handleInbound(m: Obj, deps: ProcessorDeps, phoneId: string | null) {

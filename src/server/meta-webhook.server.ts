@@ -18,35 +18,41 @@ async function deliveryId(event: string, payload: Obj): Promise<string> {
   const entry = Array.isArray(payload["entry"]) ? payload["entry"][0] : null;
   const change = obj(entry) && Array.isArray(entry["changes"]) ? entry["changes"][0] : null;
   const value = obj(change) ? change["value"] : null;
-  const items = obj(value) ? value[event === "whatsapp.message" ? "messages" : "statuses"] : null;
+  const itemKey = event === "whatsapp.message" ? "messages" : event === "whatsapp.smb_message_echo" ? "message_echoes" : "statuses";
+  const items = obj(value) ? value[itemKey] : null;
   const item = Array.isArray(items) ? items[0] : null;
   if (!obj(item) || typeof item["id"] !== "string") throw new Error("Evento da Meta sem identificador");
   const phoneId = obj(value) && obj(value["metadata"]) ? value["metadata"]["phone_number_id"] : null;
-  const stable = event === "whatsapp.message" ? [event, phoneId, item["id"]] : [event, phoneId, item["id"], item["status"], item["recipient_id"]];
+  const stable = event === "whatsapp.status" ? [event, phoneId, item["id"], item["status"], item["recipient_id"]] : [event, phoneId, item["id"]];
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(JSON.stringify(stable))));
   return `meta-${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** Splits Meta batches so the existing inbox can deduplicate each message or status. */
+/** Splits Meta batches so the existing inbox can deduplicate each message, status, or SMB echo. */
 function splitEvents(payload: unknown, expectedPhoneId?: string): Array<{ event: string; payload: Obj; phoneId: string }> {
   if (!obj(payload) || payload["object"] !== "whatsapp_business_account" || !Array.isArray(payload["entry"])) return [];
   const result: Array<{ event: string; payload: Obj; phoneId: string }> = [];
   for (const entry of payload["entry"]) {
     if (!obj(entry) || !Array.isArray(entry["changes"])) continue;
     for (const change of entry["changes"]) {
-      if (!obj(change) || !obj(change["value"]) || change["field"] !== "messages") continue;
+      if (!obj(change) || !obj(change["value"])) continue;
+      const field = change["field"];
+      if (field !== "messages" && field !== "smb_message_echoes") continue;
       const value = change["value"];
       if (!obj(value["metadata"]) || typeof value["metadata"]["phone_number_id"] !== "string") continue;
       const phoneId = value["metadata"]["phone_number_id"] as string;
       if (expectedPhoneId && phoneId !== expectedPhoneId) continue;
-      for (const [key, event] of [["messages", "whatsapp.message"], ["statuses", "whatsapp.status"]] as const) {
+      const pairs = field === "smb_message_echoes"
+        ? ([["message_echoes", "whatsapp.smb_message_echo"]] as const)
+        : ([["messages", "whatsapp.message"], ["statuses", "whatsapp.status"]] as const);
+      for (const [key, event] of pairs) {
         if (!Array.isArray(value[key])) continue;
         for (const item of value[key]) {
           if (!obj(item)) continue;
           const contacts = Array.isArray(value["contacts"]) ? value["contacts"] : [];
           const oneValue: Obj = { messaging_product: value["messaging_product"], metadata: value["metadata"], [key]: [item] };
           if (key === "messages") oneValue["contacts"] = contacts.filter((contact) => obj(contact) && contact["wa_id"] === item["from"]);
-          result.push({ event, phoneId, payload: { object: payload["object"], entry: [{ id: entry["id"], changes: [{ field: "messages", value: oneValue }] }] } });
+          result.push({ event, phoneId, payload: { object: payload["object"], entry: [{ id: entry["id"], changes: [{ field, value: oneValue }] }] } });
         }
       }
     }
