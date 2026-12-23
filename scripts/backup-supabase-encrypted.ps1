@@ -24,9 +24,9 @@ function Resolve-PgTool {
   param([string]$Name)
   $cmd = Get-Command $Name -ErrorAction SilentlyContinue
   if ($cmd) { return $cmd.Source }
-  $candidates = Get-ChildItem -Path "C:\Program Files\PostgreSQL\*\bin\$Name.exe" -ErrorAction SilentlyContinue |
-    Sort-Object FullName -Descending
-  if ($candidates -and $candidates.Count -gt 0) { return $candidates[0].FullName }
+  $candidates = @(Get-ChildItem -Path "C:\Program Files\PostgreSQL\*\bin\$Name.exe" -ErrorAction SilentlyContinue |
+    Sort-Object FullName -Descending)
+  if ($candidates.Count -gt 0) { return $candidates[0].FullName }
   return $null
 }
 
@@ -102,7 +102,7 @@ if ($Decrypt) {
   $pgRestore = Resolve-PgTool "pg_restore"
   if ($pgRestore) {
     Write-Host "Validando integridade com pg_restore --list..."
-    $toc = & $pgRestore --list "$restored"
+    $toc = @(& $pgRestore --list "$restored")
     if ($LASTEXITCODE -ne 0) { throw "pg_restore --list falhou com código $LASTEXITCODE." }
     Write-Host "Integridade OK ($($toc.Count) entradas no índice do dump)."
   } else {
