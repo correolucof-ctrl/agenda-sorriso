@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { polishReply, type GeminiClientLike } from "@/server/ai.server";
+import { classifyContactTopic, polishReply, type GeminiClientLike } from "@/server/ai.server";
 
 describe("Gemini AI receptionist polishReply", () => {
   it("retorna null silenciosamente quando GEMINI_API_KEY não está configurada", async () => {
@@ -53,5 +53,18 @@ describe("Gemini AI receptionist polishReply", () => {
       interactions: { create: async () => ({ output_text: "Enquanto não vem, tome dipirona para aliviar a dor." }) },
     };
     expect(await polishReply({ patientText: "Estou com dor", draft, facts }, withMedication)).toBeNull();
+  });
+
+  it("classifica corretamente assunto odontológico, não odontológico e incerto", async () => {
+    expect(await classifyContactTopic("Oi, quero marcar uma limpeza")).toBe("dental");
+    expect(await classifyContactTopic("Segue o boleto do fornecedor")).toBe("non_dental");
+    const nonDentalClient: GeminiClientLike = {
+      interactions: { create: async () => ({ output_text: "non_dental" }) },
+    };
+    expect(await classifyContactTopic("E aí, chega que horas no futebol?", nonDentalClient)).toBe("non_dental");
+    const uncertainClient: GeminiClientLike = {
+      interactions: { create: async () => ({ output_text: "uncertain" }) },
+    };
+    expect(await classifyContactTopic("Bom dia, tudo bem?", uncertainClient)).toBe("uncertain");
   });
 });

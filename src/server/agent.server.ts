@@ -21,7 +21,7 @@ import {
 } from "@/lib/agent-core";
 import type { Slot } from "@/lib/scheduling";
 import { businessDate, clockLabel, formatDateLong, formatSlotLabel, formatTime, parseClock, WEEKDAYS_SHORT } from "@/lib/time";
-import { polishReply } from "./ai.server";
+import { classifyContactTopic, polishReply } from "./ai.server";
 import { classifyTriage, TRIAGE_SAFETY_REPLY } from "@/lib/clinical-triage";
 import { approvedGuidance, recordClinicalAlert } from "./clinical-alerts.server";
 import {
@@ -37,7 +37,7 @@ import {
 export type OfferSlot = { professionalId: string; professionalName: string; start: string; label: string };
 
 export type AgentState = {
-  step?: "idle" | "choose_service" | "choose_slot" | "ask_name" | "confirm_booking" | "choose_appointment" | "confirm_cancel" | "confirm_reschedule";
+  step?: "idle" | "ask_reason" | "choose_service" | "choose_slot" | "ask_name" | "confirm_booking" | "choose_appointment" | "confirm_cancel" | "confirm_reschedule";
   flow?: "agendar" | "remarcar" | "cancelar";
   serviceId?: string;
   preferredProfessionalId?: string;
@@ -238,7 +238,7 @@ async function offerSlots(
     );
   }
   const list = offered.map((o, i) => `${i + 1}. ${o.label}`).join("\n");
-  const content = `${args.intro ?? ""}${note}Para ${service.name.toLowerCase()} (${service.duration_minutes} min), tenho estes horários disponíveis:\n${list}\n\nResponda com o número da opção. Se preferir outro dia ou período, é só dizer, por exemplo: "amanhã à tarde".`;
+  const content = `${args.intro ?? ""}${note}Para ${service.name.toLowerCase()}, tenho esses horários livres:\n${list}\n\nQual número fica melhor pra você? Se preferir outro dia ou período, pode me dizer.`;
   return {
     replies: [
       {
@@ -270,7 +270,7 @@ function confirmPrompt(t: Turn, chosen: OfferSlot): Outcome {
   const { ctx, state } = t;
   if (state.flow !== "remarcar" && !t.firstName) {
     return {
-      replies: [{ content: "Perfeito! Para registrarmos sua consulta na agenda, qual é o seu nome completo?" }],
+      replies: [{ content: "Perfeito! Pra deixar tudo certinho na agenda, qual é o seu nome completo?" }],
       state: { ...state, step: "ask_name", chosen, misses: 0, lastAction: "Solicitou nome do paciente" },
     };
   }
@@ -278,11 +278,11 @@ function confirmPrompt(t: Turn, chosen: OfferSlot): Outcome {
   const svc = serviceName(ctx, state.serviceId ?? "");
   const date = formatDateLong(businessDate(new Date(chosen.start), tz));
   const time = formatTime(chosen.start, tz);
-  const verb = state.flow === "remarcar" ? "Confirma a remarcação para" : `Confirma ${svc.toLowerCase()} em`;
+  const verb = state.flow === "remarcar" ? "Posso confirmar a remarcação para" : `Posso confirmar sua ${svc.toLowerCase()} em`;
   return {
     replies: [
       {
-        content: `${verb} ${date} às ${time} com ${chosen.professionalName}? Responda SIM para confirmar ou NÃO para ver outras opções.`,
+        content: `${verb} ${date} às ${time} com ${chosen.professionalName}?`,
         options: [
           { label: "Sim, confirmar", value: "Sim" },
           { label: "Não, ver outras", value: "Não" },
@@ -325,10 +325,11 @@ async function finalizeBooking(t: Turn): Promise<Outcome> {
   const lead = reschedule
     ? `${addr(t.firstName, "Pronto")} Sua consulta foi remarcada para`
     : `${addr(t.firstName, "Pronto")} Sua consulta de ${svc.toLowerCase()} está agendada para`;
+  const addressLine = ctx.clinic.address.trim() ? `\nEndereço: ${ctx.clinic.address.trim()}.` : "";
   return {
     replies: [
       {
-        content: `${lead} ${date} às ${time} com ${chosen.professionalName}.\nEndereço: ${ctx.clinic.address}.\nVocê vai receber um lembrete ${ctx.clinic.reminder_hours_before} horas antes. Se precisar remarcar ou cancelar, é só escrever aqui.`,
+        content: `${lead} ${date} às ${time} com ${chosen.professionalName}.${addressLine}\nSe precisar remarcar ou cancelar, é só mandar mensagem por aqui.`,
       },
     ],
     state: {
@@ -854,10 +855,59 @@ export async function processPatientMessage(
   } else if (priority === "moderate" && intent !== "humano") {
     const guidance = await approvedGuidance(conv.clinic_id).catch(() => null);
     outcome = { replies: [{ content: (guidance ? guidance + "\n" : "") +
-      "Essa questão precisa de avaliação odontológica. Para consultar horários, escreva “quero agendar uma avaliação”." }],
+      "Sinto muito pelo desconforto! Como só o dentista pode avaliar isso direitinho em consulta, posso agendar uma avaliação pra você. Quer ver os horários disponíveis?", ai: true }],
       state: { ...state, lastAction: "Orientação geral e alerta à equipe" } };
   } else if (!patientId) {
     outcome = handoff(state, "Não encontrei seu cadastro. Vou transferir para a equipe concluir o atendimento.", "Contato sem cadastro");
+  } else if (
+    conv.channel === "whatsapp" &&
+    (!state.step || state.step === "idle" || state.step === "ask_reason") &&
+    (intent === "saudacao" || intent === "desconhecido" || state.step === "ask_reason") &&
+    !["agendar", "remarcar", "cancelar", "duvida", "humano", "urgencia"].includes(intent)
+  ) {
+    const topic = await classifyContactTopic(input.text);
+    if (topic === "non_dental") {
+      outcome = {
+        replies: [],
+        status: "human",
+        state: { ...state, step: "idle", misses: 0, lastAction: "Assunto fora de atendimento odontológico" },
+        action: { type: "handoff", reason: "Assunto fora de atendimento odontológico (pausa silenciosa)" },
+      };
+    } else if (topic === "uncertain" && state.step !== "ask_reason") {
+      outcome = {
+        replies: [
+          {
+            content: `${addr(firstName, "Olá", "!")} Tudo bem? Aqui é da ${ctx.clinic.name}. Você gostaria de agendar uma consulta odontológica ou falar sobre outro assunto?`,
+            ai: true,
+          },
+        ],
+        state: { ...state, step: "ask_reason", misses: 0, lastAction: "Perguntou motivo do contato" },
+      };
+    } else if (state.step === "ask_reason" && isYes(input.text)) {
+      outcome = await decide({
+        sb,
+        ctx,
+        conversationId: conv.id,
+        patientId,
+        firstName,
+        text: "Quero agendar uma consulta",
+        intent: "agendar",
+        state: { ...state, step: "idle" },
+        today: businessDate(new Date(), ctx.clinic.timezone),
+      });
+    } else {
+      outcome = await decide({
+        sb,
+        ctx,
+        conversationId: conv.id,
+        patientId,
+        firstName,
+        text: input.text,
+        intent,
+        state: { ...state, step: "idle" },
+        today: businessDate(new Date(), ctx.clinic.timezone),
+      });
+    }
   } else {
     outcome = await decide({ sb, ctx, conversationId: conv.id, patientId, firstName, text: input.text, intent, state, today: businessDate(new Date(), ctx.clinic.timezone) });
   }

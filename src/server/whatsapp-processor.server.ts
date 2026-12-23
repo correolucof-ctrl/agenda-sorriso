@@ -157,6 +157,7 @@ const UNSUPPORTED_REPLY = "Por enquanto consigo ler apenas mensagens de texto e 
 
 function withOptions(content: string, options: Array<{ label: string }>) {
   if (!options.length) return content;
+  if (/(?:^|\n)\s*1\.\s/.test(content) || /\bsim\b|\bconfirma/i.test(content)) return content;
   const missing = options.filter((o) => !content.includes(o.label.replace(/^\d+\.\s*/, "")));
   if (!missing.length) return content;
   return `${content}\n\nOpções: ${options.map((o) => o.label).join(" / ")}`;
