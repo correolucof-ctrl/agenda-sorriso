@@ -18,6 +18,7 @@ import { Route as ExclusaoDeDadosRouteImport } from './routes/exclusao-de-dados'
 import { Route as PlanosRouteImport } from './routes/planos'
 import { Route as PoliticaDePrivacidadeRouteImport } from './routes/politica-de-privacidade'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TermosDeUsoRouteImport } from './routes/termos-de-uso'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAgendaRouteImport } from './routes/_authenticated/agenda'
 import { Route as AuthenticatedCadastroClinicaRouteImport } from './routes/_authenticated/cadastro-clinica'
@@ -76,6 +77,11 @@ const PoliticaDePrivacidadeRoute = PoliticaDePrivacidadeRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosDeUsoRoute = TermosDeUsoRouteImport.update({
+  id: '/termos-de-uso',
+  path: '/termos-de-uso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/planos': typeof PlanosRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/agenda': typeof AuthenticatedAgendaRoute
   '/cadastro-clinica': typeof AuthenticatedCadastroClinicaRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/planos': typeof PlanosRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/agenda': typeof AuthenticatedAgendaRoute
   '/cadastro-clinica': typeof AuthenticatedCadastroClinicaRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/planos': typeof PlanosRoute
   '/politica-de-privacidade': typeof PoliticaDePrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/termos-de-uso': typeof TermosDeUsoRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/agenda': typeof AuthenticatedAgendaRoute
   '/_authenticated/cadastro-clinica': typeof AuthenticatedCadastroClinicaRoute
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/politica-de-privacidade'
     | '/reset-password'
+    | '/termos-de-uso'
     | '/admin'
     | '/agenda'
     | '/cadastro-clinica'
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/politica-de-privacidade'
     | '/reset-password'
+    | '/termos-de-uso'
     | '/admin'
     | '/agenda'
     | '/cadastro-clinica'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/planos'
     | '/politica-de-privacidade'
     | '/reset-password'
+    | '/termos-de-uso'
     | '/_authenticated/admin'
     | '/_authenticated/agenda'
     | '/_authenticated/cadastro-clinica'
@@ -324,6 +336,7 @@ export interface RootRouteChildren {
   PlanosRoute: typeof PlanosRoute
   PoliticaDePrivacidadeRoute: typeof PoliticaDePrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TermosDeUsoRoute: typeof TermosDeUsoRoute
   ApiInternalClinicalRunRoute: typeof ApiInternalClinicalRunRoute
   ApiInternalJobsRunRoute: typeof ApiInternalJobsRunRoute
   ApiPublicDemoPolishRoute: typeof ApiPublicDemoPolishRoute
@@ -395,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos-de-uso': {
+      id: '/termos-de-uso'
+      path: '/termos-de-uso'
+      fullPath: '/termos-de-uso'
+      preLoaderRoute: typeof TermosDeUsoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -542,6 +562,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlanosRoute: PlanosRoute,
   PoliticaDePrivacidadeRoute: PoliticaDePrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TermosDeUsoRoute: TermosDeUsoRoute,
   ApiInternalClinicalRunRoute: ApiInternalClinicalRunRoute,
   ApiInternalJobsRunRoute: ApiInternalJobsRunRoute,
   ApiPublicDemoPolishRoute: ApiPublicDemoPolishRoute,

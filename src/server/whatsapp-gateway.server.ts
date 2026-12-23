@@ -1,5 +1,8 @@
-// Direct Meta Cloud API and pay-per-use transcription. Server-only credentials.
+// Direct Meta Cloud API and pay-per-use transcription (Gemini primary, OpenAI fallback). Server-only credentials.
+import { GoogleGenAI } from "@google/genai";
+
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+const DEFAULT_GEMINI_AUDIO_MODEL = "gemini-3.5-flash-lite";
 
 function metaConfig() {
   const token = process.env["META_WHATSAPP_ACCESS_TOKEN"];
@@ -117,11 +120,71 @@ export async function downloadWhatsAppMedia(mediaId: string, clinic?: { phoneId:
   return { bytes, mimeType: (file.headers.get("content-type") ?? info.mime_type ?? "audio/ogg").split(";")[0]!.trim() };
 }
 
-export async function transcribeAudio(bytes: Uint8Array, mimeType: string): Promise<string> {
-  const apiKey = process.env["OPENAI_API_KEY"];
-  if (!apiKey) throw new Error("Transcrição não configurada");
+function toBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+export type GeminiAudioClientLike = {
+  interactions: {
+    create: (params: {
+      model: string;
+      store: boolean;
+      input: Array<
+        | { type: "text"; text: string }
+        | { type: "audio"; data: string; mime_type: string }
+      >;
+      generation_config?: { temperature?: number; max_output_tokens?: number };
+    }) => Promise<{ output_text?: string | null | undefined; outputs?: Array<{ type?: string; text?: string }> | null | undefined }>;
+  };
+};
+
+export async function transcribeAudio(
+  bytes: Uint8Array,
+  mimeType: string,
+  geminiClientOverride?: GeminiAudioClientLike,
+): Promise<string> {
   if (!bytes.byteLength || bytes.byteLength > MAX_AUDIO_BYTES) throw new Error("Tamanho de áudio inválido");
   const type = mimeType.startsWith("audio/") ? mimeType : "audio/ogg";
+
+  const geminiKey = process.env["GEMINI_API_KEY"];
+  if (geminiClientOverride || geminiKey) {
+    const client = (geminiClientOverride ?? new GoogleGenAI({ apiKey: geminiKey! })) as unknown as GeminiAudioClientLike;
+    const model = process.env["GEMINI_AUDIO_MODEL"]?.trim() || DEFAULT_GEMINI_AUDIO_MODEL;
+    const interaction = await client.interactions.create({
+      model,
+      store: false,
+      input: [
+        {
+          type: "text",
+          text: "Transcreva exatamente o que foi falado neste áudio de WhatsApp em português brasileiro. Retorne apenas o texto transcrito, sem comentários, sem aspas e sem marcações extras.",
+        },
+        {
+          type: "audio",
+          data: toBase64(bytes),
+          mime_type: type,
+        },
+      ],
+      generation_config: {
+        temperature: 0,
+        max_output_tokens: 512,
+      },
+    });
+    const fallbackOutputText = interaction.outputs
+      ?.filter((o) => o.type === "text" && typeof o.text === "string")
+      .map((o) => o.text)
+      .join(" ");
+    const text = (interaction.output_text ?? fallbackOutputText ?? "").trim();
+    if (!text) throw new Error("Transcrição vazia");
+    return text;
+  }
+
+  const apiKey = process.env["OPENAI_API_KEY"];
+  if (!apiKey) throw new Error("Transcrição não configurada");
   const ext = type.split("/")[1]?.replace("mpeg", "mp3") ?? "ogg";
   const form = new FormData();
   form.append("model", process.env["OPENAI_TRANSCRIBE_MODEL"] ?? "gpt-4o-mini-transcribe");

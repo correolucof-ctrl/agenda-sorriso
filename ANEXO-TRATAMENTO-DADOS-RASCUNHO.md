@@ -1,6 +1,6 @@
 # Agenda Sorriso — anexo de tratamento de dados (minuta)
 
-**Rascunho interno para validação pelo titular e profissional jurídico. Não é contrato publicado nem comprovação de conformidade.** Deve acompanhar os Termos de Uso e Contratação somente após aprovação e implementação dos procedimentos descritos.
+**Alinhado às decisões comerciais de 23/12/2026 (retenção de 30 dias para exportação, suporte em 1 dia útil e uso de Google Gemini com `store: false`). Recomendada revisão jurídica final antes de ativar cobranças reais.**
 
 ## A. Minuta
 
@@ -10,7 +10,7 @@
 
 **Instruções da clínica.** A clínica configura profissionais, serviços, horários, número WhatsApp e integrações. Ela deve informar seus pacientes sobre os canais e recursos que ativar e orientar sua equipe a evitar dados clínicos desnecessários em mensagens e na agenda. Instruções adicionais para tratamento, retenção e atendimento de direitos: **[CONFIRMAR EM CONTRATO OU PAINEL]**.
 
-**Prestadores técnicos.** Cloudflare hospeda e processa requisições; Supabase fornece autenticação e banco; Brevo envia e-mails de conta. Meta, OpenAI, Google Agenda e Stripe participam apenas dos recursos correspondentes quando configurados. A lista, as regiões de processamento, os contratos com prestadores e os mecanismos de transferência internacional precisam de inventário e validação antes de oferta comercial.
+**Prestadores técnicos.** Cloudflare hospeda e processa requisições; Supabase fornece autenticação e banco com isolamento RLS por `clinic_id`; Brevo envia e-mails de conta e alertas de plantão. Meta (WhatsApp Business), Google Gemini (`store: false`), OpenAI (transcrição), Google Agenda e Stripe participam apenas dos recursos correspondentes quando configurados.
 
 **Acesso e segurança.** O projeto separa dados por clínica com `clinic_id` e políticas de acesso no banco, restringe credenciais ao servidor e mantém a conta administrativa para gestão da plataforma. Essas medidas precisam de verificação operacional contínua, inclusive testes entre clínicas e tratamento de incidentes.
 
@@ -18,7 +18,7 @@
 
 **Incidentes.** Cada parte comunicará à outra um incidente que afete os dados sob sua responsabilidade pelos canais contratuais e cooperará na apuração. Prazos, critérios de severidade, responsáveis e comunicação à autoridade e titulares: **[CONFIRMAR COM PROFISSIONAL E OPERACIONALIZAR]**.
 
-**Fim do contrato.** O acesso ao serviço e o uso de integrações cessarão conforme os termos comerciais aprovados. Exportação, devolução, eliminação, retenções legais e prazo de execução: **[CONFIRMAR COM PROFISSIONAL E IMPLEMENTAR]**. Nenhum prazo automático de exclusão deve ser prometido antes de existir rotina verificável.
+**Fim do contrato.** Após encerramento ou suspensão, os dados ficam disponíveis para exportação pelo painel por 30 dias corridos; após esse prazo, os dados operacionais poderão ser excluídos definitivamente, salvo obrigação legal ou defesa de direitos.
 
 ## B. Pontos de validação
 

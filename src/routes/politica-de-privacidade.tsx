@@ -23,7 +23,7 @@ function PrivacyPolicy() {
     <main className="mx-auto max-w-3xl px-6 pb-20 pt-8 text-foreground">
       <p className="text-sm font-semibold text-primary">Agenda Sorriso</p>
       <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Política de Privacidade</h1>
-      <p className="mt-3 text-sm text-muted-foreground">Última atualização: 1º de dezembro de 2026.</p>
+      <p className="mt-3 text-sm text-muted-foreground">Última atualização: 23 de dezembro de 2026.</p>
       <p className="mt-8 text-base leading-7">Esta política explica como o Agenda Sorriso trata dados no site, no cadastro das clínicas e no serviço de agenda e atendimento odontológico. A demonstração acessada pela página inicial usa dados fictícios temporários na memória do navegador e não grava suas escolhas no banco.</p>
 
       <section className="mt-10 space-y-3" aria-labelledby="responsavel">
@@ -51,7 +51,7 @@ function PrivacyPolicy() {
 
       <section className="mt-10 space-y-3" aria-labelledby="integracoes">
         <h2 id="integracoes" className="text-xl font-bold">4. Serviços e integrações</h2>
-        <p className="leading-7">Usamos Cloudflare para hospedar o site e processar requisições, Supabase para autenticação e banco de dados e Brevo para e-mails de conta. Quando a clínica habilitar os recursos correspondentes, mensagens passam pela plataforma oficial de WhatsApp da Meta, áudios podem ser enviados à OpenAI para transcrição e processamento do atendimento, eventos da agenda podem ser sincronizados com o Google Agenda após autorização da clínica e pagamentos são processados pela Stripe.</p>
+        <p className="leading-7">Usamos Cloudflare para hospedar o site e processar requisições, Supabase para autenticação e banco de dados e Brevo para e-mails de conta. Quando a clínica habilitar os recursos correspondentes, mensagens passam pela plataforma oficial de WhatsApp da Meta, a redação natural das respostas e a transcrição de áudios utilizam a API Google Gemini (com armazenamento de conversas desativado via <code>store: false</code>; ou OpenAI como alternativa quando configurada), eventos da agenda podem ser sincronizados com o Google Agenda após autorização da clínica e pagamentos são processados pela Stripe.</p>
         <p className="leading-7">A sincronização com o Google Agenda envia dados da consulta, serviço e profissional, sem nome, telefone ou anotações clínicas do paciente. Integrações dependem da ativação e da configuração apropriadas. Esses prestadores podem processar dados em outros países, conforme suas operações e garantias aplicáveis.</p>
       </section>
 

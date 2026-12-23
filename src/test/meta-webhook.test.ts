@@ -166,6 +166,8 @@ describe("Meta Cloud API", () => {
     }
   });
   it("envia áudio ao endpoint de transcrição com modelo por uso e lê o texto", async () => {
+    const oldGemini = process.env["GEMINI_API_KEY"];
+    delete process.env["GEMINI_API_KEY"];
     const old = process.env["OPENAI_API_KEY"];
     process.env["OPENAI_API_KEY"] = "fictitious-test-key";
     const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ text: "Consulta amanhã às dez." }));
@@ -178,8 +180,22 @@ describe("Meta Cloud API", () => {
       expect((options?.body as FormData).get("model")).toBe("gpt-4o-mini-transcribe");
     } finally {
       fetcher.mockRestore();
+      if (oldGemini === undefined) delete process.env["GEMINI_API_KEY"];
+      else process.env["GEMINI_API_KEY"] = oldGemini;
       if (old === undefined) delete process.env["OPENAI_API_KEY"];
       else process.env["OPENAI_API_KEY"] = old;
     }
+  });
+  it("usa Gemini (store: false) para transcrever áudio quando disponível", async () => {
+    const create = vi.fn(async () => ({ output_text: "Quero agendar uma limpeza amanhã" }));
+    const text = await transcribeAudio(new Uint8Array([1, 2, 3]), "audio/ogg", { interactions: { create } });
+    expect(text).toBe("Quero agendar uma limpeza amanhã");
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      model: "gemini-3.5-flash-lite",
+      store: false,
+      input: expect.arrayContaining([
+        expect.objectContaining({ type: "audio", mime_type: "audio/ogg" }),
+      ]),
+    }));
   });
 });
