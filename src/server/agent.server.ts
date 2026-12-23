@@ -37,7 +37,7 @@ import {
 export type OfferSlot = { professionalId: string; professionalName: string; start: string; label: string };
 
 export type AgentState = {
-  step?: "idle" | "choose_service" | "choose_slot" | "confirm_booking" | "choose_appointment" | "confirm_cancel" | "confirm_reschedule";
+  step?: "idle" | "choose_service" | "choose_slot" | "ask_name" | "confirm_booking" | "choose_appointment" | "confirm_cancel" | "confirm_reschedule";
   flow?: "agendar" | "remarcar" | "cancelar";
   serviceId?: string;
   preferredProfessionalId?: string;
@@ -65,12 +65,25 @@ type Outcome = { replies: Reply[]; state: AgentState; status?: Status; urgent?: 
 interface Turn {
   sb: DB;
   ctx: ClinicContext;
+  conversationId: string;
   patientId: string;
   firstName: string;
   text: string;
   intent: Intent;
   state: AgentState;
   today: string;
+}
+
+function extractFullName(raw: string): string | null {
+  const cleaned = raw
+    .trim()
+    .replace(/^(?:ol[aá],?\s*|oi,?\s*)?(?:meu nome [eé]|me chamo|pode me chamar de|sou(?: [oa])?|[eé])\s+/i, "")
+    .replace(/[.!?]+$/g, "")
+    .trim()
+    .slice(0, 80);
+  if (cleaned.length < 2 || !/[a-zA-ZÀ-ÿ]{2}/.test(cleaned)) return null;
+  if (isYes(cleaned) || isNo(cleaned) || /^\d+$/.test(cleaned)) return null;
+  return cleaned;
 }
 
 const MAX_OPTIONS = 4;
@@ -255,6 +268,12 @@ async function offerSlots(
 
 function confirmPrompt(t: Turn, chosen: OfferSlot): Outcome {
   const { ctx, state } = t;
+  if (state.flow !== "remarcar" && !t.firstName) {
+    return {
+      replies: [{ content: "Perfeito! Para registrarmos sua consulta na agenda, qual é o seu nome completo?" }],
+      state: { ...state, step: "ask_name", chosen, misses: 0, lastAction: "Solicitou nome do paciente" },
+    };
+  }
   const tz = ctx.clinic.timezone;
   const svc = serviceName(ctx, state.serviceId ?? "");
   const date = formatDateLong(businessDate(new Date(chosen.start), tz));
@@ -505,6 +524,15 @@ async function stepHandler(t: Turn): Promise<Outcome | null> {
       }
       return null;
     }
+    case "ask_name": {
+      if (!state.chosen) return null;
+      const fullName = extractFullName(text);
+      if (!fullName) return null;
+      await t.sb.from("patients").update({ name: fullName }).eq("id", t.patientId);
+      await t.sb.from("conversations").update({ contact_name: fullName }).eq("id", t.conversationId);
+      const nextFirst = safeFirstName(fullName) || fullName.split(/\s+/)[0] || fullName;
+      return confirmPrompt({ ...t, firstName: nextFirst }, state.chosen);
+    }
     case "confirm_booking":
     case "confirm_reschedule": {
       if (isYes(text)) return finalizeBooking(t);
@@ -591,6 +619,8 @@ function repromptStep(t: Turn): Reply {
         content: "Não entendi qual horário você prefere. Responda com o número da opção ou diga outro dia ou período, por exemplo: \"sexta de manhã\".",
         options: (s.offered ?? []).map((o, i) => ({ label: `${i + 1}. ${o.label}`, value: String(i + 1) })),
       };
+    case "ask_name":
+      return { content: "Para concluir o agendamento, informe seu nome completo (por exemplo: Maria Silva)." };
     case "confirm_booking":
     case "confirm_reschedule":
     case "confirm_cancel":
@@ -829,7 +859,7 @@ export async function processPatientMessage(
   } else if (!patientId) {
     outcome = handoff(state, "Não encontrei seu cadastro. Vou transferir para a equipe concluir o atendimento.", "Contato sem cadastro");
   } else {
-    outcome = await decide({ sb, ctx, patientId, firstName, text: input.text, intent, state, today: businessDate(new Date(), ctx.clinic.timezone) });
+    outcome = await decide({ sb, ctx, conversationId: conv.id, patientId, firstName, text: input.text, intent, state, today: businessDate(new Date(), ctx.clinic.timezone) });
   }
 
   const weak: Intent[] = ["desconhecido", "confirmar_presenca", "saudacao", "agradecimento", "duvida"];

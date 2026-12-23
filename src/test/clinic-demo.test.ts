@@ -33,8 +33,14 @@ describe("Demonstração configurável da clínica", () => {
     send(first, "Quero agendar uma limpeza");
     expect(demo.conversations[0]!.stage).toBe("slot");
     const firstSlot = demo.conversations[0]!.choices[0]!;
-    send(first, "1"); send(first, "Sim");
+    send(first, "1");
+    expect(demo.conversations[0]!.stage).toBe("ask_name");
+    send(first, "Maria Silva");
+    expect(demo.conversations[0]!.stage).toBe("confirm");
+    expect(demo.conversations[0]!.patient).toBe("Maria Silva");
+    send(first, "Sim");
     expect(demo.appointments[0]?.start).toBe(firstSlot.start);
+    expect(demo.appointments[0]?.patient).toBe("Maria Silva");
     const second = newDemoConversation("Paciente B");
     demo = { ...demo, conversations: [...demo.conversations, second] };
     send(second.id, "Quero agendar uma limpeza");

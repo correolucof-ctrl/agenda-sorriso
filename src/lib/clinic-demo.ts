@@ -14,13 +14,27 @@ export type ClinicDemoConfig = {
 export type DemoAppointment = { id: string; patient: string; service: string; professional: string;
   professionalId: string; serviceId: string; start: string; end: string; status: "confirmed" | "cancelled" };
 type Message = { from: "patient" | "assistant"; text: string };
-type Stage = "idle" | "service" | "slot" | "confirm" | "cancel";
+type Stage = "idle" | "service" | "slot" | "ask_name" | "confirm" | "cancel";
 export type DemoConversation = { id: string; patient: string; messages: Message[]; stage: Stage;
   serviceId: string | null; choices: Slot[]; selected: Slot | null; appointmentId: string | null };
 export type ClinicDemo = { startedAt: number; config: ClinicDemoConfig; appointments: DemoAppointment[]; conversations: DemoConversation[] };
 
 export const demoId = () => crypto.randomUUID();
 export const demoExpired = (demo: ClinicDemo, now = Date.now()) => now >= demo.startedAt + DEMO_LIFETIME_MS;
+
+const DEFAULT_DEMO_PATIENT_NAME = "Paciente de demonstração";
+
+function extractDemoName(raw: string): string | null {
+  const cleaned = raw
+    .trim()
+    .replace(/^(?:ol[aá],?\s*|oi,?\s*)?(?:meu nome [eé]|me chamo|pode me chamar de|sou(?: [oa])?|[eé])\s+/i, "")
+    .replace(/[.!?]+$/g, "")
+    .trim()
+    .slice(0, 80);
+  if (cleaned.length < 2 || !/[a-zA-ZÀ-ÿ]{2}/.test(cleaned)) return null;
+  if (isYes(cleaned) || isNo(cleaned) || /^\d+$/.test(cleaned)) return null;
+  return cleaned;
+}
 
 export function newDemoConversation(patient: string): DemoConversation {
   return { id: demoId(), patient: patient.trim().slice(0, 80), messages: [], stage: "idle", serviceId: null,
@@ -140,11 +154,24 @@ export function sendDemoMessage(demo: ClinicDemo, conversationId: string, input:
       }
     } else if (isNo(text)) offer(c.serviceId ?? "", !!active);
     else reply("Confirma esse horário? Responda sim ou não.");
+  } else if (c.stage === "ask_name" && c.selected) {
+    const selected = c.selected;
+    const parsedName = extractDemoName(text);
+    if (!parsedName) {
+      reply("Por favor, informe um nome fictício (pelo menos 2 letras) para registrarmos na agenda de demonstração.");
+    } else {
+      c = { ...c, patient: parsedName };
+      reply(`Obrigado, ${parsedName}! Confirma ${formatSlotLabel(selected.start, DEMO_TIMEZONE)}?`, { stage: "confirm" });
+    }
   } else if (c.stage === "slot") {
     const choice = parseChoice(text, c.choices.length);
     if (choice && c.choices[choice - 1]) {
       const selected = c.choices[choice - 1]!;
-      reply(`Confirma ${formatSlotLabel(selected.start, DEMO_TIMEZONE)}?`, { stage: "confirm", selected });
+      if (c.patient === DEFAULT_DEMO_PATIENT_NAME) {
+        reply("Ótimo! Para registrar na agenda de demonstração, qual é o seu nome completo? (Use um nome fictício)", { stage: "ask_name", selected });
+      } else {
+        reply(`Confirma ${formatSlotLabel(selected.start, DEMO_TIMEZONE)}?`, { stage: "confirm", selected });
+      }
     } else offer(c.serviceId ?? "", !!active, text);
   } else if (c.stage === "service" && service) offer(service.id, false, text);
   else if (c.stage === "idle" && isYes(text) && original.messages[original.messages.length - 1]?.from === "assistant" &&
