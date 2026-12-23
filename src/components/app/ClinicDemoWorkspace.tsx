@@ -220,10 +220,39 @@ export function ClinicDemoWorkspace() {
         </section>
         <aside className="space-y-4"><section className="rounded-2xl border bg-card p-5"><h2 className="font-semibold">Cenários rápidos</h2><div className="mt-3 flex flex-wrap gap-2">{[ ["Agendar", "Quero agendar uma limpeza"], ["Remarcar", "Quero remarcar minha consulta"], ["Cancelar", "Quero cancelar minha consulta"], ["Urgência", "Estou com dor muito forte e inchaço"] ].map(([label, text]) => <Button key={label} size="sm" variant="outline" onClick={() => send(text!)}>{label}</Button>)}</div></section>
           <section className="rounded-2xl border bg-card p-5"><h2 className="font-semibold">Adicionar paciente fictício</h2><form className="mt-3 space-y-2" onSubmit={addPatient}><Label htmlFor="patient-name">Nome de exemplo</Label><Input id="patient-name" value={patientName} maxLength={80} onChange={(e) => setPatientName(e.target.value)} /><Button type="submit" disabled={!patientName.trim()}>Nova conversa</Button></form></section>
+          <section className="rounded-2xl border bg-card p-5">
+            <h2 className="font-semibold">Pacientes</h2>
+            <div className="mt-3 space-y-2">
+              {demo.conversations.map((c) => {
+                const booked = demo.appointments.find((a) => a.id === c.appointmentId && a.status === "confirmed");
+                const activeConv = c.id === conversationId;
+                return (
+                  <div key={c.id} className={activeConv ? "rounded-xl border border-primary/50 bg-primary/5 p-3 text-sm" : "rounded-xl border p-3 text-sm"}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium">{c.patient}</span>
+                      {!activeConv && (
+                        <Button size="sm" variant="ghost" onClick={() => { setConversationId(c.id); setMessage(""); }}>
+                          Abrir
+                        </Button>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {booked
+                        ? `${booked.service} · ${formatSlotLabel(booked.start, DEMO_TIMEZONE)}`
+                        : "Sem consulta confirmada"}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
           <Button variant="outline" onClick={() => setTab("agenda")}><CalendarDays /> Ver agenda atualizada</Button>
         </aside>
       </TabsContent>
-      <TabsContent value="pacientes" className="mt-5 rounded-2xl border bg-card p-5"><h2 className="text-lg font-semibold">Pacientes fictícios</h2><div className="mt-3 space-y-2">{demo.conversations.map((c) => <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3"><span>{c.patient}</span><Button size="sm" variant="outline" onClick={() => { setConversationId(c.id); setTab("atendimento"); }}>Abrir conversa</Button></div>)}</div></TabsContent>
+      <TabsContent value="pacientes" className="mt-5 rounded-2xl border bg-card p-5"><h2 className="text-lg font-semibold">Pacientes fictícios</h2><div className="mt-3 space-y-2">{demo.conversations.map((c) => {
+        const booked = demo.appointments.find((a) => a.id === c.appointmentId && a.status === "confirmed");
+        return <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3"><div><p className="font-medium">{c.patient}</p><p className="text-xs text-muted-foreground">{booked ? `${booked.service} · ${formatSlotLabel(booked.start, DEMO_TIMEZONE)}` : "Sem consulta confirmada"}</p></div><Button size="sm" variant="outline" onClick={() => { setConversationId(c.id); setTab("atendimento"); }}>Abrir conversa</Button></div>;
+      })}</div></TabsContent>
     </Tabs>
   </main>;
 }
