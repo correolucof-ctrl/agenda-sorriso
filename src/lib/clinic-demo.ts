@@ -156,7 +156,7 @@ export function sendDemoMessage(demo: ClinicDemo, conversationId: string, input:
   } else if (intent === "saudacao" || original.messages.length === 0) {
     reply(`Olá! Bem-vindo à ${demo.config.name}. Posso ajudar a agendar, remarcar ou cancelar uma consulta. Serviços disponíveis: ${demo.config.services.map((s) => s.name).join(", ")}.`);
   } else {
-    reply(`Não entendi seu pedido. Você pode pedir para ver horários disponíveis, agendar um serviço (${demo.config.services.map((s) => s.name).join(", ")}), remarcar, cancelar ou perguntar endereço e horários de funcionamento.`);
+    reply(`Posso ajudar com agendamentos, remarcações, cancelamentos ou dúvidas sobre a ${demo.config.name}. Os serviços disponíveis são: ${demo.config.services.map((s) => s.name).join(", ")}. Gostaria de ver os horários disponíveis?`);
   }
   return { ...demo, appointments, conversations: demo.conversations.map((item) => item.id === c.id ? c : item) };
 }

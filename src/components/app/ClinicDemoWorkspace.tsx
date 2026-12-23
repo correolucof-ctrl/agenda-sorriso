@@ -9,6 +9,20 @@ import { DemoClinicSettings } from "@/components/app/DemoClinicSettings";
 import { DEFAULT_DEMO_CLINIC_NAME, DEMO_LIFETIME_MS, DEMO_TIMEZONE, demoExpired, demoSlots, newClinicDemo, newDemoConversation, sendDemoMessage, type ClinicDemo } from "@/lib/clinic-demo";
 import { formatSlotLabel } from "@/lib/time";
 
+const MAX_DEMO_AI_REPLIES = 10;
+
+function demoFacts(demo: ClinicDemo): string {
+  const services = demo.config.services.map((s) => `${s.name} (${s.duration} min)`).join(", ");
+  const pros = demo.config.professionals.map((p) => p.name).join(", ");
+  const days = demo.config.hours.filter((h) => h.is_open).map((h) => `${h.open_time} às ${h.close_time}`).slice(0, 1)[0] ?? "horário comercial";
+  return [
+    `Clínica: ${demo.config.name}`,
+    `Serviços cadastrados: ${services}`,
+    `Profissionais: ${pros}`,
+    `Horário base: ${days}`,
+  ].join("\n");
+}
+
 export function ClinicDemoWorkspace() {
   const [demo, setDemo] = useState<ClinicDemo | null>(null);
   const [started, setStarted] = useState(false);
@@ -19,6 +33,8 @@ export function ClinicDemoWorkspace() {
   const [patientName, setPatientName] = useState("");
   const [message, setMessage] = useState("");
   const [serviceId, setServiceId] = useState("");
+  const [aiRemaining, setAiRemaining] = useState(MAX_DEMO_AI_REPLIES);
+  const [aiTyping, setAiTyping] = useState(false);
   const [now, setNow] = useState(Date.now);
 
   function start(chosenName?: string) {
@@ -29,7 +45,7 @@ export function ClinicDemoWorkspace() {
     }
     const fresh = newClinicDemo(Date.now(), trimmed || DEFAULT_DEMO_CLINIC_NAME);
     setDemo(fresh); setConversationId(fresh.conversations[0]!.id); setTab("resumo");
-    setServiceId(fresh.config.services[0]!.id); setMessage(""); setPatientName(""); setStartError(""); setNow(Date.now()); setStarted(true);
+    setServiceId(fresh.config.services[0]!.id); setMessage(""); setPatientName(""); setStartError(""); setAiRemaining(MAX_DEMO_AI_REPLIES); setAiTyping(false); setNow(Date.now()); setStarted(true);
   }
   function startFromForm(event: FormEvent) {
     event.preventDefault();
@@ -63,8 +79,52 @@ export function ClinicDemoWorkspace() {
   const minutes = demo ? Math.max(1, Math.ceil((demo.startedAt + DEMO_LIFETIME_MS - now) / 60_000)) : 0;
 
   function send(value: string) {
-    if (!value.trim() || !conversationId) return;
-    update((current) => sendDemoMessage(current, conversationId, value)); setMessage("");
+    const trimmed = value.trim();
+    if (!trimmed || !conversationId || !demo || demoExpired(demo)) return;
+    const next = sendDemoMessage(demo, conversationId, trimmed);
+    setDemo(next);
+    setMessage("");
+
+    const conv = next.conversations.find((c) => c.id === conversationId);
+    const lastIdx = conv ? conv.messages.length - 1 : -1;
+    const lastMsg = lastIdx >= 0 ? conv?.messages[lastIdx] : null;
+    const canPolish =
+      aiRemaining > 0 &&
+      lastMsg?.from === "assistant" &&
+      (conv?.stage === "idle" || conv?.stage === "service");
+
+    if (!canPolish || !lastMsg) return;
+    const targetConvId = conversationId;
+    const targetMsgIndex = lastIdx;
+    const draft = lastMsg.text;
+    const facts = demoFacts(next);
+    setAiTyping(true);
+    void fetch("/api/public/demo/polish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patientText: trimmed, draft, facts }),
+    })
+      .then((res) => (res.ok ? res.json() as Promise<{ text?: string | null; remaining?: number }> : null))
+      .then((data) => {
+        if (!data) return;
+        if (typeof data.remaining === "number") setAiRemaining(data.remaining);
+        else setAiRemaining((n) => Math.max(0, n - 1));
+        if (!data.text) return;
+        const polished = data.text;
+        update((current) => ({
+          ...current,
+          conversations: current.conversations.map((item) => {
+            if (item.id !== targetConvId) return item;
+            const currentMsg = item.messages[targetMsgIndex];
+            if (!currentMsg || currentMsg.from !== "assistant" || currentMsg.text !== draft) return item;
+            const messages = [...item.messages];
+            messages[targetMsgIndex] = { ...currentMsg, text: polished };
+            return { ...item, messages };
+          }),
+        }));
+      })
+      .catch(() => {})
+      .finally(() => setAiTyping(false));
   }
   function addPatient(event: FormEvent) {
     event.preventDefault();
@@ -146,7 +206,13 @@ export function ClinicDemoWorkspace() {
           <div role="log" aria-live="polite" className="mt-4 min-h-56 max-h-[28rem] space-y-3 overflow-y-auto rounded-xl bg-chat p-3">
             <p className="text-sm text-muted-foreground">Escreva como paciente. Exemplo “Quero agendar uma limpeza à tarde”.</p>
             {conversation?.messages.map((m, index) => <div key={index} className={m.from === "patient" ? "ml-auto w-fit max-w-[90%] whitespace-pre-line rounded-2xl bg-bubble-out px-4 py-2 text-sm text-bubble-out-foreground" : "w-fit max-w-[90%] whitespace-pre-line rounded-2xl bg-bubble-in px-4 py-2 text-sm"}><span className="mb-1 block text-xs font-semibold">{m.from === "patient" ? "Paciente" : demo.config.name}</span>{m.text}</div>)}
+            {aiTyping && <p className="text-xs text-muted-foreground">Refinando resposta com IA…</p>}
           </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {aiRemaining > 0
+              ? `IA ativa na demonstração (${aiRemaining} de ${MAX_DEMO_AI_REPLIES} respostas livres restantes nesta sessão).`
+              : "Limite de respostas com IA desta sessão atingido; o atendimento segue normalmente no modo padrão."}
+          </p>
           <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); send(message); }}><Input aria-label="Mensagem do paciente" value={message} maxLength={500} onChange={(e) => setMessage(e.target.value)} placeholder="Digite uma mensagem" /><Button type="submit" disabled={!message.trim()} >Enviar</Button></form>
           {conversation?.stage === "service" && <div className="mt-3 flex flex-wrap gap-2">{demo.config.services.map((s) => <Button key={s.id} size="sm" variant="outline" onClick={() => send(s.name)}>{s.name} ({s.duration} min)</Button>)}</div>}
           {(conversation?.stage === "confirm" || conversation?.stage === "cancel") && <div className="mt-3 flex gap-2"><Button size="sm" onClick={() => send("Sim")}>Sim</Button><Button size="sm" variant="outline" onClick={() => send("Não")}>Não</Button></div>}

@@ -29,6 +29,7 @@ import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSimuladorRouteImport } from './routes/_authenticated/simulador'
 import { Route as ApiInternalClinicalRunRouteImport } from './routes/api/internal/clinical.run'
 import { Route as ApiInternalJobsRunRouteImport } from './routes/api/internal/jobs.run'
+import { Route as ApiPublicDemoPolishRouteImport } from './routes/api/public/demo.polish'
 import { Route as ApiPublicGoogleCalendarCallbackRouteImport } from './routes/api/public/google-calendar.callback'
 import { Route as ApiPublicStripeWebhookRouteImport } from './routes/api/public/stripe.webhook'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp.webhook'
@@ -134,6 +135,11 @@ const ApiInternalJobsRunRoute = ApiInternalJobsRunRouteImport.update({
   path: '/api/internal/jobs/run',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicDemoPolishRoute = ApiPublicDemoPolishRouteImport.update({
+  id: '/api/public/demo/polish',
+  path: '/api/public/demo/polish',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicGoogleCalendarCallbackRoute =
   ApiPublicGoogleCalendarCallbackRouteImport.update({
     id: '/api/public/google-calendar/callback',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/simulador': typeof AuthenticatedSimuladorRoute
   '/api/internal/clinical/run': typeof ApiInternalClinicalRunRoute
   '/api/internal/jobs/run': typeof ApiInternalJobsRunRoute
+  '/api/public/demo/polish': typeof ApiPublicDemoPolishRoute
   '/api/public/google-calendar/callback': typeof ApiPublicGoogleCalendarCallbackRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -196,6 +203,7 @@ export interface FileRoutesByTo {
   '/simulador': typeof AuthenticatedSimuladorRoute
   '/api/internal/clinical/run': typeof ApiInternalClinicalRunRoute
   '/api/internal/jobs/run': typeof ApiInternalJobsRunRoute
+  '/api/public/demo/polish': typeof ApiPublicDemoPolishRoute
   '/api/public/google-calendar/callback': typeof ApiPublicGoogleCalendarCallbackRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/_authenticated/simulador': typeof AuthenticatedSimuladorRoute
   '/api/internal/clinical/run': typeof ApiInternalClinicalRunRoute
   '/api/internal/jobs/run': typeof ApiInternalJobsRunRoute
+  '/api/public/demo/polish': typeof ApiPublicDemoPolishRoute
   '/api/public/google-calendar/callback': typeof ApiPublicGoogleCalendarCallbackRoute
   '/api/public/stripe/webhook': typeof ApiPublicStripeWebhookRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -248,6 +257,7 @@ export interface FileRouteTypes {
     | '/simulador'
     | '/api/internal/clinical/run'
     | '/api/internal/jobs/run'
+    | '/api/public/demo/polish'
     | '/api/public/google-calendar/callback'
     | '/api/public/stripe/webhook'
     | '/api/public/whatsapp/webhook'
@@ -272,6 +282,7 @@ export interface FileRouteTypes {
     | '/simulador'
     | '/api/internal/clinical/run'
     | '/api/internal/jobs/run'
+    | '/api/public/demo/polish'
     | '/api/public/google-calendar/callback'
     | '/api/public/stripe/webhook'
     | '/api/public/whatsapp/webhook'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/_authenticated/simulador'
     | '/api/internal/clinical/run'
     | '/api/internal/jobs/run'
+    | '/api/public/demo/polish'
     | '/api/public/google-calendar/callback'
     | '/api/public/stripe/webhook'
     | '/api/public/whatsapp/webhook'
@@ -314,6 +326,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiInternalClinicalRunRoute: typeof ApiInternalClinicalRunRoute
   ApiInternalJobsRunRoute: typeof ApiInternalJobsRunRoute
+  ApiPublicDemoPolishRoute: typeof ApiPublicDemoPolishRoute
   ApiPublicGoogleCalendarCallbackRoute: typeof ApiPublicGoogleCalendarCallbackRoute
   ApiPublicStripeWebhookRoute: typeof ApiPublicStripeWebhookRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
@@ -461,6 +474,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiInternalJobsRunRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/demo/polish': {
+      id: '/api/public/demo/polish'
+      path: '/api/public/demo/polish'
+      fullPath: '/api/public/demo/polish'
+      preLoaderRoute: typeof ApiPublicDemoPolishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/google-calendar/callback': {
       id: '/api/public/google-calendar/callback'
       path: '/api/public/google-calendar/callback'
@@ -524,6 +544,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiInternalClinicalRunRoute: ApiInternalClinicalRunRoute,
   ApiInternalJobsRunRoute: ApiInternalJobsRunRoute,
+  ApiPublicDemoPolishRoute: ApiPublicDemoPolishRoute,
   ApiPublicGoogleCalendarCallbackRoute: ApiPublicGoogleCalendarCallbackRoute,
   ApiPublicStripeWebhookRoute: ApiPublicStripeWebhookRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
