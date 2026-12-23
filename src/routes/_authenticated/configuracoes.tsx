@@ -385,6 +385,19 @@ function EditableText({ label, value, onSave, muted }: { label: string; value: s
   );
 }
 
+const DENTAL_SERVICE_PRESETS: Array<{ name: string; duration: number }> = [
+  { name: "Avaliação odontológica", duration: 30 },
+  { name: "Limpeza / Profilaxia", duration: 45 },
+  { name: "Clareamento dental", duration: 60 },
+  { name: "Restauração", duration: 45 },
+  { name: "Manutenção de aparelho", duration: 30 },
+  { name: "Tratamento de canal", duration: 60 },
+  { name: "Extração / Siso", duration: 60 },
+  { name: "Avaliação de implante", duration: 45 },
+  { name: "Prótese dentária", duration: 45 },
+  { name: "Urgência / Dor de dente", duration: 30 },
+];
+
 function ServicesTab({ clinic }: { clinic: Clinic }) {
   const qc = useQueryClient();
   const services = useServices(clinic.id);
@@ -393,18 +406,22 @@ function ServicesTab({ clinic }: { clinic: Clinic }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
+  async function addServiceRecord(serviceName: string, serviceDuration: number, busyKey: string) {
+    setBusy(busyKey);
+    const { error: err } = await supabase.from("services").insert({ clinic_id: clinic.id, name: serviceName, duration_minutes: serviceDuration });
+    setBusy(null);
+    if (err) return void toast.error(errorMessage(err));
+    toast.success(`Serviço "${serviceName}" adicionado.`);
+    qc.invalidateQueries({ queryKey: ["services"] });
+  }
+
   async function add(e: FormEvent) {
     e.preventDefault();
     if (name.trim().length < 3) return setError("Informe o nome do serviço");
     if (!Number.isFinite(duration) || duration < 10 || duration > 480) return setError("Duração entre 10 e 480 minutos");
     setError("");
-    setBusy("add");
-    const { error: err } = await supabase.from("services").insert({ clinic_id: clinic.id, name: name.trim(), duration_minutes: duration });
-    setBusy(null);
-    if (err) return void toast.error(errorMessage(err));
+    await addServiceRecord(name.trim(), duration, "add");
     setName("");
-    toast.success("Serviço adicionado.");
-    qc.invalidateQueries({ queryKey: ["services"] });
   }
 
   async function patch(s: Service, values: Partial<Service>) {
@@ -475,6 +492,29 @@ function ServicesTab({ clinic }: { clinic: Clinic }) {
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <Button type="submit" disabled={busy === "add"}>{busy === "add" ? <Spinner /> : <Plus aria-hidden />} Adicionar</Button>
           </form>
+          <div className="mt-5 border-t pt-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Modelos rápidos odontológicos</p>
+            <p className="mt-1 text-xs text-muted-foreground">Toque para adicionar direto à lista da clínica:</p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {DENTAL_SERVICE_PRESETS.map((preset) => {
+                const exists = (services.data ?? []).some((s) => s.name.trim().toLowerCase() === preset.name.toLowerCase());
+                return (
+                  <Button
+                    key={preset.name}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={exists || busy !== null}
+                    onClick={() => addServiceRecord(preset.name, preset.duration, `preset:${preset.name}`)}
+                    className="h-auto px-2.5 py-1.5 text-xs"
+                  >
+                    {busy === `preset:${preset.name}` ? <Spinner /> : <Plus className="size-3" aria-hidden />}
+                    {preset.name} ({preset.duration}m)
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>

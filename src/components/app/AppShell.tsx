@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo } from "@/components/app/Logo";
-import { useClinic, useConversations } from "@/hooks/use-clinic";
+import { useClinic, useConversations, usePatients } from "@/hooks/use-clinic";
 import { cn } from "@/lib/utils";
 import { clinicRegistrationOptions } from "@/lib/clinic-registration-query";
 
@@ -32,7 +32,7 @@ const NAV = [
 ] as const;
 const standalone = import.meta.env["VITE_STANDALONE"] === "true";
 
-function NavList({ onNavigate, pending }: { onNavigate?: () => void; pending: number }) {
+function NavList({ onNavigate, pending, newPatients }: { onNavigate?: () => void; pending: number; newPatients: number }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav aria-label="Principal" className="flex flex-col gap-1">
@@ -59,6 +59,11 @@ function NavList({ onNavigate, pending }: { onNavigate?: () => void; pending: nu
                 {pending}
               </span>
             ) : null}
+            {item.to === "/pacientes" && newPatients > 0 ? (
+              <span className="rounded-full bg-sidebar-primary px-2 py-0.5 text-xs font-bold text-sidebar-primary-foreground" aria-label={`${newPatients} novos pacientes nas últimas 24h`}>
+                +{newPatients}
+              </span>
+            ) : null}
           </Link>
         );
       })}
@@ -66,14 +71,14 @@ function NavList({ onNavigate, pending }: { onNavigate?: () => void; pending: nu
   );
 }
 
-function SidebarBody({ onNavigate, pending, clinicName, email, onSignOut }: { onNavigate?: () => void; pending: number; clinicName: string; email: string; onSignOut: () => void }) {
+function SidebarBody({ onNavigate, pending, newPatients, clinicName, email, onSignOut }: { onNavigate?: () => void; pending: number; newPatients: number; clinicName: string; email: string; onSignOut: () => void }) {
   return (
     <div className="flex h-full flex-col gap-6 bg-sidebar p-4">
       <div className="px-2 pt-1">
         <Logo inverted />
         <p className="mt-3 truncate text-xs text-sidebar-foreground/80">{clinicName}</p>
       </div>
-      <NavList pending={pending} {...(onNavigate ? { onNavigate } : {})} />
+      <NavList pending={pending} newPatients={newPatients} {...(onNavigate ? { onNavigate } : {})} />
       <div className="mt-auto space-y-3 rounded-lg border border-sidebar-border p-3">
         {!standalone && <p className="text-xs leading-relaxed text-sidebar-foreground/80">
           Modo demonstração. Dados fictícios. WhatsApp, Google Agenda e transcrição real não estão conectados.
@@ -97,7 +102,13 @@ export function AppShell({ children, email }: { children: ReactNode; email: stri
   const registration = useQuery(clinicRegistrationOptions());
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const conversations = useConversations(clinic.data?.id);
+  const patients = usePatients(clinic.data?.id);
   const pending = conversations.data?.filter((c) => c.status === "pending_human").length ?? 0;
+  const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+  const newPatients = (patients.data ?? []).filter((p) => {
+    const t = Date.parse(p.created_at);
+    return Number.isFinite(t) && t >= dayAgo;
+  }).length;
   const clinicName = clinic.data?.name ?? "Carregando clínica...";
 
   async function handleSignOut() {
@@ -108,12 +119,12 @@ export function AppShell({ children, email }: { children: ReactNode; email: stri
   }
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="sticky top-0 hidden h-screen lg:block">
-        <SidebarBody pending={pending} clinicName={clinicName} email={email} onSignOut={handleSignOut} />
+    <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[260px_1fr]">
+      <aside className="sticky top-0 hidden h-dvh lg:block">
+        <SidebarBody pending={pending} newPatients={newPatients} clinicName={clinicName} email={email} onSignOut={handleSignOut} />
       </aside>
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-card/95 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-card/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur lg:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="outline" size="icon" aria-label="Abrir menu">
@@ -122,13 +133,23 @@ export function AppShell({ children, email }: { children: ReactNode; email: stri
             </SheetTrigger>
             <SheetContent side="left" className="w-72 border-none p-0">
               <SheetTitle className="sr-only">Menu</SheetTitle>
-              <SidebarBody onNavigate={() => setOpen(false)} pending={pending} clinicName={clinicName} email={email} onSignOut={handleSignOut} />
+              <SidebarBody onNavigate={() => setOpen(false)} pending={pending} newPatients={newPatients} clinicName={clinicName} email={email} onSignOut={handleSignOut} />
             </SheetContent>
           </Sheet>
           <Logo />
-          {!standalone && <Badge variant="demo" className="ml-auto">
-            Demonstração
-          </Badge>}
+          <div className="ml-auto flex items-center gap-2">
+            {pending > 0 ? (
+              <Link
+                to="/conversas"
+                className="inline-flex items-center gap-1.5 rounded-full bg-warning px-2.5 py-1 text-xs font-bold text-warning-foreground shadow-xs"
+                aria-label={`${pending} conversas aguardando equipe`}
+              >
+                <MessageSquareText className="size-3.5" aria-hidden />
+                {pending}
+              </Link>
+            ) : null}
+            {!standalone && <Badge variant="demo">Demonstração</Badge>}
+          </div>
         </header>
         {!standalone && <div className="hidden items-center justify-end gap-2 border-b bg-card px-8 py-2.5 lg:flex">
           <Badge variant="demo">Modo demonstração · dados fictícios</Badge>

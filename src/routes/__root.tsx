@@ -78,11 +78,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#1d5f72" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: "Agenda Sorriso" },
       { title: "Agenda Sorriso" },
-      { name: "description", content: "Demonstração de agente de atendimento odontológico 24h com agenda integrada." },
+      { name: "description", content: "Atendimento odontológico 24h no WhatsApp com agenda integrada." },
       { property: "og:title", content: "Agenda Sorriso" },
-      { property: "og:description", content: "Demonstração de agente de atendimento odontológico 24h com agenda integrada." },
+      { property: "og:description", content: "Atendimento odontológico 24h no WhatsApp com agenda integrada." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -93,6 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "alternate icon", href: "/meta-app-icon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/meta-app-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
