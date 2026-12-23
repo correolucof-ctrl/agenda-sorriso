@@ -147,7 +147,15 @@ export function sendDemoMessage(demo: ClinicDemo, conversationId: string, input:
       reply(`Confirma ${formatSlotLabel(selected.start, DEMO_TIMEZONE)}?`, { stage: "confirm", selected });
     } else offer(c.serviceId ?? "", !!active, text);
   } else if (c.stage === "service" && service) offer(service.id, false, text);
-  else if (intent === "agendar" || service) {
+  else if (c.stage === "idle" && isYes(text) && original.messages[original.messages.length - 1]?.from === "assistant" &&
+    /avalia[çc][ãa]o|hor[áa]rio|agendar|consulta/i.test(original.messages[original.messages.length - 1]!.text)) {
+    const lastText = original.messages[original.messages.length - 1]!.text;
+    const evalSvc = /avalia[çc][ãa]o/i.test(lastText) ? demo.config.services.find((s) => /avalia/i.test(s.name)) : undefined;
+    if (active) reply("Você já tem uma consulta nesta conversa. Pode pedir para remarcar ou cancelar.", { stage: "idle" });
+    else if (evalSvc) offer(evalSvc.id, false, text);
+    else if (demo.config.services.length === 1) offer(demo.config.services[0]!.id, false, text);
+    else reply(`Com certeza! Qual serviço você deseja agendar? ${demo.config.services.map((s) => s.name).join(", ")}.`, { stage: "service" });
+  } else if (intent === "agendar" || service) {
     if (active) reply("Você já tem uma consulta nesta conversa. Pode pedir para remarcar ou cancelar.", { stage: "idle" });
     else if (service) offer(service.id, false, text);
     else reply(`Qual serviço deseja? ${demo.config.services.map((s) => s.name).join(", ")}.`, { stage: "service" });

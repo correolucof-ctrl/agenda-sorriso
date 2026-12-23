@@ -69,4 +69,14 @@ describe("Demonstração configurável da clínica", () => {
     demo = sendDemoMessage(demo, id, "quanto custa?", now);
     expect(demo.conversations[0]!.messages.at(-1)?.text).toContain("equipe da clínica");
   });
+
+  it("continua o agendamento quando o paciente responde sim após oferta de avaliação", () => {
+    let demo = newClinicDemo(now.getTime(), "Clínica Exemplo");
+    const id = demo.conversations[0]!.id;
+    demo = sendDemoMessage(demo, id, "estou com dor no dente", now);
+    expect(demo.conversations[0]!.messages.at(-1)?.text).toMatch(/avalia/i);
+    demo = sendDemoMessage(demo, id, "sim", now);
+    expect(demo.conversations[0]!.stage).toBe("slot");
+    expect(demo.conversations[0]!.choices.length).toBeGreaterThan(0);
+  });
 });

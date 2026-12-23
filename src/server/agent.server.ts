@@ -646,6 +646,13 @@ async function decide(t: Turn): Promise<Outcome> {
       const list = await upcomingAppointmentsFor(t.sb, ctx.clinic.id, t.patientId);
       const next = list.find((a) => a.status === "scheduled");
       if (!next) {
+        if (isYes(t.text) && /dúvida|orientação|consulta|compreendida/i.test(t.state.lastAction ?? "")) {
+          const evalSvc = ctx.services.find((s) => /avalia/i.test(s.name));
+          if (evalSvc && /orientação/i.test(t.state.lastAction ?? "")) {
+            return offerSlots(t, { flow: "agendar", serviceId: evalSvc.id, intro: "Claro! Aqui estão os próximos horários para Avaliação: " });
+          }
+          return askService(t, `${addr(firstName, "Claro")} `);
+        }
         return {
           replies: [{ content: "Não encontrei consultas pendentes de confirmação no seu cadastro. Posso ajudar com mais alguma coisa?", options: MAIN_MENU }],
           state: { step: "idle", misses: 0, lastAction: "Nada para confirmar" },
