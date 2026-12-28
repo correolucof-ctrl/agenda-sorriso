@@ -166,9 +166,12 @@ As sessões, integrações e autorizações anteriores não são transferidas pa
 
 ## Pendências e critérios de conclusão
 
-**Próximos resultados a entregar antes de abrir vendas reais:**
-1. **Google Agenda (OAuth Verification):** 4 de 5 etapas já foram aprovadas em 23/12 (Homepage, App functionality, Branding, Minimum scopes). Responder ao e-mail do Google Trust & Safety informando que a Política de Privacidade (`https://agenda.winp.com.br/politica-de-privacidade`, seção 4.1) já foi atualizada com a declaração explícita de compartilhamento/transferência de dados de usuários Google.
-2. **Stripe Modo Live (somente após aprovação do titular):** concluir o onboarding de conta/KYC/banco na Stripe (`Ativar Payments`), criar os 9 Price IDs BRL em Modo Live + webhook Live, configurar o Portal do Cliente em Modo Live, atualizar variáveis/segredos no Cloudflare e virar `STRIPE_LIVE_ENABLED=true` (limpando a assinatura de teste da clínica de homologação).
+**Próximos resultados a entregar antes de abrir vendas reais (atualizado em 28/12/2026):**
+1. **Google Agenda (OAuth Verification — e-mail `[Action Needed] OAuth Verification Request Acknowledgement` de 23/12, projeto `agenda-sorriso-515621`):**
+   - **Política de Privacidade + Limited Use / AI:** já corrigido e publicado em `https://agenda.winp.com.br/politica-de-privacidade` (seção **4.1**).
+   - **Conta de teste ativa sem bloqueios:** criar/preparar uma conta de clínica de teste ativa (`payment_required = false`, e-mail confirmado, sem bloqueio de cartão ou telefone) e enviar login/senha + passo a passo de navegação em inglês na resposta ao e-mail do Google.
+   - **Novo vídeo curto (~1 min, Não listado no YouTube):** regravar mostrando (a) barra de endereço visível em `accounts.google.com` e tela de permissões OAuth com `calendar.events` totalmente expandida e legível, (b) consulta criada no Agenda Sorriso aparecendo em `calendar.google.com` (*Source Account Impact*), e (c) consulta cancelada no Agenda Sorriso desaparecendo de `calendar.google.com`. Atualizar o link no Google Cloud Verification Center e responder diretamente ao fio do e-mail do **API OAuth Dev Verification**.
+2. **Stripe Modo Live (somente após aprovação do titular):** concluir as 6 etapas de **Ativar Payments** na Stripe (CNPJ/KYC/conta bancária), criar os 9 Price IDs BRL em Modo Live (`R$ 69/129/249` mensal, `R$ 690/1.290/2.490` anual, `R$ 29/99/169` créditos) + webhook Live + Portal do Cliente Live, atualizar variáveis/segredos no Cloudflare, limpar a assinatura de teste da clínica de homologação e virar `STRIPE_LIVE_ENABLED=true`.
 3. **Revisão jurídica final (recomendada antes de cobrar em Live):** validar a versão `v1.0` publicada em `/termos-de-uso` com advogado(a) se desejado.
 4. **Opcional pós-lançamento:** aprovar template de lembrete 24h na Meta para envio fora da janela gratuita de 24h.
 
