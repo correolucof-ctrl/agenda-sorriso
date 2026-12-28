@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/app/States";
 import { AdminPrivacyQueue } from "@/components/app/PrivacyControls";
 import { COMMERCIAL_PLANS } from "@/lib/commercial-plans";
-import { decideCommercialAccess, manageClinicTrial, linkClinicWhatsAppNumber, listClinicWhatsAppNumbers, listCommercialApplications, setClinicReminderTemplate, setClinicWhatsAppStatus } from "@/lib/platform-admin.functions";
+import { MANUAL_PAYMENT_METHODS, manualMethodLabel } from "@/lib/manual-billing";
+import { decideCommercialAccess, grantManualAccess, manageClinicTrial, linkClinicWhatsAppNumber, listClinicWhatsAppNumbers, listCommercialApplications, setClinicReminderTemplate, setClinicWhatsAppStatus } from "@/lib/platform-admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   loader: async () => {
@@ -31,6 +32,7 @@ const statusLabel = {
 function Administration() {
   const { applications, numberIntegration } = Route.useLoaderData();
   const decide = useServerFn(decideCommercialAccess);
+  const grantManual = useServerFn(grantManualAccess);
   const manageTrial = useServerFn(manageClinicTrial);
   const linkNumber = useServerFn(linkClinicWhatsAppNumber);
   const setNumberStatus = useServerFn(setClinicWhatsAppStatus);
@@ -57,6 +59,38 @@ function Administration() {
       toast.success("Cadastro rejeitado.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível rejeitar o cadastro."); }
     finally { setBusy(false); }
+  }
+
+  async function registerManualPayment(event: FormEvent<HTMLFormElement>, clinicId: string) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const plan = COMMERCIAL_PLANS.find(({ id }) => id === form.get("manualPlan"));
+    const method = MANUAL_PAYMENT_METHODS.find(({ id }) => id === form.get("manualMethod"));
+    const date = form.get("manualPaidUntil");
+    const deadline = typeof date === "string" && date ? new Date(`${date}T23:59:59-03:00`) : null;
+    const reference = String(form.get("manualReference") ?? "").trim() || null;
+    if (!plan || !method || !deadline || !(deadline.getTime() > Date.now())) {
+      toast.error("Informe plano, forma de pagamento e uma validade futura.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await grantManual({
+        data: {
+          target_clinic: clinicId,
+          selected_plan: plan.id,
+          paid_until: deadline.toISOString(),
+          payment_method: method.id,
+          payment_reference: reference,
+        },
+      });
+      await router.invalidate();
+      toast.success("Pagamento manual registrado e acesso liberado.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível registrar o pagamento manual.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function decideApplication(event: FormEvent<HTMLFormElement>, clinicId: string) {
@@ -156,7 +190,7 @@ function Administration() {
                   </label>
                   <Button type="submit" disabled={busy}>Liberar teste de 14 dias</Button>
                   {clinic.status === "pending" && <Button type="button" variant="outline" disabled={busy} onClick={() => rejectPending(clinic.clinic_id)}>Rejeitar</Button>}
-                </form> : !clinic.trial && <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => decideApplication(event, clinic.clinic_id)}>
+                </form> : <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => decideApplication(event, clinic.clinic_id)}>
                 <label className="grid gap-1 text-sm">
                   Plano
                   <select name="plan" defaultValue={clinic.plan ?? ""} className="h-9 rounded-md border bg-background px-2">
@@ -168,10 +202,47 @@ function Administration() {
                   Vencimento
                   <Input type="date" name="expiration" defaultValue={clinic.expires_at ? new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date(clinic.expires_at)) : ""} />
                 </label>
-                <Button type="submit" value="approved" disabled={busy}>{clinic.status === "suspended" ? "Reativar" : "Aprovar"}</Button>
+                <Button type="submit" value="approved" disabled={busy}>{clinic.status === "suspended" ? "Reativar (Stripe)" : "Aprovar (Stripe)"}</Button>
                 <Button type="submit" value="suspended" variant="outline" disabled={busy || clinic.status !== "approved"}>Suspender</Button>
                 <Button type="submit" value="rejected" variant="outline" disabled={busy || clinic.status === "rejected"}>Rejeitar</Button>
               </form>}
+              <div className="mt-5 border-t pt-5">
+                <h3 className="font-semibold">Pagamento manual (Pix / boleto)</h3>
+                {clinic.manualPayment && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Último registro: {manualMethodLabel(clinic.manualPayment.method)} · {clinic.manualPayment.plan} · pago até{" "}
+                    {new Date(clinic.manualPayment.paid_until).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+                  </p>
+                )}
+                <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={(event) => registerManualPayment(event, clinic.clinic_id)}>
+                  <label className="grid gap-1 text-sm">
+                    Plano
+                    <select name="manualPlan" defaultValue={clinic.plan ?? "essencial"} className="h-9 rounded-md border bg-background px-2">
+                      {COMMERCIAL_PLANS.map((plan) => <option key={plan.id} value={plan.id}>{plan.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm">
+                    Forma
+                    <select name="manualMethod" defaultValue="pix" className="h-9 rounded-md border bg-background px-2">
+                      {MANUAL_PAYMENT_METHODS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm">
+                    Pago até
+                    <Input
+                      type="date"
+                      name="manualPaidUntil"
+                      defaultValue={new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() + 30 * 86_400_000))}
+                    />
+                  </label>
+                  <label className="grid min-w-44 flex-1 gap-1 text-sm">
+                    Referência (opcional)
+                    <Input name="manualReference" maxLength={120} placeholder="Ex.: Pix 28/12" autoComplete="off" />
+                  </label>
+                  <Button type="submit" variant="outline" disabled={busy}>Liberar / renovar</Button>
+                </form>
+                <p className="mt-2 text-xs text-muted-foreground">Libera a clínica sem Stripe e renova a franquia mensal de créditos enquanto o prazo estiver vigente.</p>
+              </div>
               <div className="mt-5 border-t pt-5">
                 <h3 className="font-semibold">WhatsApp oficial da clínica</h3>
                 {!numberIntegration.configured ? <p className="mt-2 text-sm text-muted-foreground">A conexão de números será liberada após configurar a chave protegida do servidor.</p> : <>

@@ -152,7 +152,7 @@ export function ClinicAccount() {
         <dl className="grid max-w-3xl gap-4 sm:grid-cols-3">
           <div><dt className="text-sm text-muted-foreground">Acesso atual</dt><dd className="mt-1 font-medium">{portal ? accessLabel(portal.status, Boolean(data)) : "Demonstração"}</dd></div>
           <div><dt className="text-sm text-muted-foreground">Plano aprovado</dt><dd className="mt-1 font-medium">{billing?.access?.plan ?? "Nenhum"}</dd></div>
-          <div><dt className="text-sm text-muted-foreground">Assinatura</dt><dd className="mt-1"><Badge variant={billing?.subscription?.status === "active" ? "success" : "muted"}>{billing?.subscription?.status ?? "Não contratada"}</Badge></dd></div>
+          <div><dt className="text-sm text-muted-foreground">Assinatura</dt><dd className="mt-1"><Badge variant={billing?.subscription?.status === "active" || (portal?.status === "active" && !portal.trial?.manageable) ? "success" : "muted"}>{billing?.subscription?.status ?? (portal?.status === "active" && !portal.trial?.manageable ? "Ativa (pagamento manual)" : "Não contratada")}</Badge></dd></div>
         </dl>
         {billing?.wallet && <p className="text-sm text-muted-foreground">Créditos disponíveis: <strong className="text-foreground">{(billing.wallet.included_remaining + billing.wallet.extra_remaining).toLocaleString("pt-BR")}</strong> ({billing.wallet.included_remaining.toLocaleString("pt-BR")} do plano e {billing.wallet.extra_remaining.toLocaleString("pt-BR")} adicionais).</p>}
         {billing?.subscription?.stripe_customer_id && <Button type="button" variant="outline" disabled={billingBusy} onClick={manageBilling}>Gerenciar assinatura</Button>}

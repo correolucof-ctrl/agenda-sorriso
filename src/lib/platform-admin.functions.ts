@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { trialActionSchema } from "@/lib/clinic-trial";
+import { manualAccessSchema, manualPaymentRecordSchema } from "@/lib/manual-billing";
 
 const decisionSchema = z.object({
   target_clinic: z.string().uuid(),
@@ -31,11 +32,21 @@ export const listCommercialApplications = createServerFn({ method: "GET" })
     const { data, error } = await client.rpc("list_commercial_applications");
     if (error?.code === "42501") return null;
     if (error) throw new Error("Não foi possível consultar os cadastros comerciais.");
-    const trials = await client.rpc("admin_clinic_trials");
+    const [trials, manuals] = await Promise.all([
+      client.rpc("admin_clinic_trials"),
+      client.rpc("admin_manual_payments"),
+    ]);
     if (trials.error) throw new Error("Não foi possível consultar os testes gratuitos.");
+    if (manuals.error && manuals.error.code !== "42883") throw new Error("Não foi possível consultar os pagamentos manuais.");
     const byClinic = new Map(trialSchema.array().parse(trials.data).map((trial) => [trial.clinic_id, trial]));
-    return applicationSchema.array().parse(data).map((application) => ({ ...application,
-      trial: byClinic.get(application.clinic_id) ?? null }));
+    const manualByClinic = new Map(
+      (manuals.error ? [] : manualPaymentRecordSchema.array().parse(manuals.data)).map((item) => [item.clinic_id, item]),
+    );
+    return applicationSchema.array().parse(data).map((application) => ({
+      ...application,
+      trial: byClinic.get(application.clinic_id) ?? null,
+      manualPayment: manualByClinic.get(application.clinic_id) ?? null,
+    }));
   });
 
 export const manageClinicTrial = createServerFn({ method: "POST" })
@@ -49,6 +60,26 @@ export const manageClinicTrial = createServerFn({ method: "POST" })
     if (result.error?.code === "22023") throw new Error("A ação não está disponível para esta clínica. Confira o estado do teste e do acesso.");
     if (result.error) throw new Error("Não foi possível atualizar o teste gratuito.");
     return { expiresAt: String(result.data) };
+  });
+
+export const grantManualAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: unknown) => manualAccessSchema.parse(value))
+  .handler(async ({ context, data }) => {
+    const client = context.supabase as unknown as SupabaseClient;
+    const { data: result, error } = await client.rpc("grant_manual_access", {
+      target_clinic: data.target_clinic,
+      selected_plan: data.selected_plan,
+      paid_until: data.paid_until,
+      payment_method: data.payment_method,
+      amount_cents: data.amount_cents ?? null,
+      payment_reference: data.payment_reference ?? null,
+    });
+    if (error?.code === "42501") throw new Error("Acesso administrativo obrigatório.");
+    if (error?.code === "P0002") throw new Error("É necessário um cadastro real com e-mail confirmado.");
+    if (error?.code === "22023") throw new Error(error.message || "Informe plano, forma de pagamento e validade futura.");
+    if (error) throw new Error("Não foi possível registrar o pagamento manual.");
+    return { paidUntil: String(result) };
   });
 
 export const decideCommercialAccess = createServerFn({ method: "POST" })
