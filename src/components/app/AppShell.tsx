@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo } from "@/components/app/Logo";
+import { InstallAppButton } from "@/components/app/InstallAppButton";
 import { useClinic, useConversations, usePatients } from "@/hooks/use-clinic";
 import { cn } from "@/lib/utils";
 import { clinicRegistrationOptions } from "@/lib/clinic-registration-query";
@@ -71,6 +72,53 @@ function NavList({ onNavigate, pending, newPatients }: { onNavigate?: () => void
   );
 }
 
+const MOBILE_TABS = [
+  { to: "/painel", label: "Painel", icon: LayoutDashboard },
+  { to: "/conversas", label: "Conversas", icon: MessageSquareText },
+  { to: "/agenda", label: "Agenda", icon: CalendarDays },
+  { to: "/pacientes", label: "Pacientes", icon: Users },
+  { to: "/configuracoes", label: "Ajustes", icon: Settings },
+] as const;
+
+function MobileBottomNav({ pending }: { pending: number }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <nav
+      aria-label="Navegação móvel"
+      className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur lg:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
+      <div className="mx-auto grid max-w-lg grid-cols-5">
+        {MOBILE_TABS.map((item) => {
+          const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={cn(
+                "relative flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition-colors",
+                active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+              )}
+              aria-current={active ? "page" : undefined}
+            >
+              <span className="relative">
+                <Icon className="size-5" aria-hidden />
+                {item.to === "/conversas" && pending > 0 ? (
+                  <span className="absolute -right-2 -top-1.5 flex min-w-4 items-center justify-center rounded-full bg-warning px-1 text-[10px] font-bold leading-4 text-warning-foreground">
+                    {pending}
+                  </span>
+                ) : null}
+              </span>
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
 function SidebarBody({ onNavigate, pending, newPatients, clinicName, email, onSignOut }: { onNavigate?: () => void; pending: number; newPatients: number; clinicName: string; email: string; onSignOut: () => void }) {
   return (
     <div className="flex h-full flex-col gap-6 bg-sidebar p-4">
@@ -86,6 +134,7 @@ function SidebarBody({ onNavigate, pending, newPatients, clinicName, email, onSi
         <p className="truncate text-xs text-sidebar-foreground" title={email}>
           {email}
         </p>
+        <InstallAppButton variant="sidebar" className="w-full" />
         <Button variant="sidebar" size="sm" className="w-full" onClick={onSignOut}>
           <LogOut aria-hidden /> Sair
         </Button>
@@ -148,13 +197,14 @@ export function AppShell({ children, email }: { children: ReactNode; email: stri
                 {pending}
               </Link>
             ) : null}
+            <InstallAppButton variant="compact" />
             {!standalone && <Badge variant="demo">Demonstração</Badge>}
           </div>
         </header>
         {!standalone && <div className="hidden items-center justify-end gap-2 border-b bg-card px-8 py-2.5 lg:flex">
           <Badge variant="demo">Modo demonstração · dados fictícios</Badge>
         </div>}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:py-8">
           {registration.isSuccess && !registration.data && pathname !== "/cadastro-clinica" ? (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <p className="text-sm text-muted-foreground">Cadastro da clínica pendente</p>
@@ -163,6 +213,7 @@ export function AppShell({ children, email }: { children: ReactNode; email: stri
           ) : null}
           {children}
         </main>
+        <MobileBottomNav pending={pending} />
       </div>
     </div>
   );

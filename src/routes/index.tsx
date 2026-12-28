@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/app/Logo";
+import { InstallAppButton } from "@/components/app/InstallAppButton";
 import { WHATSAPP_DISPLAY, whatsappChatLink } from "@/lib/clinic-contact";
 
 export const Route = createFileRoute("/")({
@@ -76,6 +77,7 @@ function Landing() {
               </a>
             </Button>
             <Button asChild size="lg" variant="outline" className="h-12 w-full px-6 sm:w-auto"><Link to="/planos">Conhecer planos</Link></Button>
+            <InstallAppButton className="h-12 w-full px-6 sm:w-auto" />
           </div>
           <p className="mt-4 inline-flex flex-wrap items-center gap-1.5 rounded-lg border bg-card px-3 py-2 text-sm text-foreground">
             <span className="font-semibold text-primary">Oferta de lançamento:</span>
